@@ -38,7 +38,10 @@ public:
     void OnPlotChange(wxCommandEvent& event);
     void OnAbout(wxCommandEvent& event);
 
-    int PlotMinHeight() { return m_sPlotMinHeight->GetValue(); }
+    // in pixels for the display the window is on
+    int PlotMinHeight(wxWindow *window);
+    // the font chosen by the user, or else OpenCPN's dialog font
+    wxFont PlotFont(wxWindow *window);
 
     static bool ShowTitleBar(int index);
 

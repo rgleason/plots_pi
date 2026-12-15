@@ -430,10 +430,12 @@ void Plot::Paint(wxDC &dc, PlotSettings &settings)
     tracesettings.resolve = resolve;
 
     int i=0, j=0;
-    int so = wxMin(w/4, 40);
+    // start the trace labels to the right of the scale labels
+    dc.GetTextExtent(_T("-000.0 "), &textwidth, &textheight);
+    int so = wxMin(w/4, wxMax(settings.traceLabelOffset, textwidth));
     for(std::list<Trace*>::iterator it=traces.begin(); it != traces.end(); it++, i++)
         if((*it)->Visible()) {
-            dc.SetPen(wxPen(settings.colors.TraceColor[i]));
+            dc.SetPen(wxPen(settings.colors.TraceColor[i], settings.lineWidth));
             (*it)->Paint(dc, settings, tracesettings);
 
             wxString text = (*it)->name;
@@ -448,7 +450,7 @@ void Plot::Paint(wxDC &dc, PlotSettings &settings)
             j += 3*textwidth/2;
         }
 
-    wxPen pen(settings.colors.GridColor, 1, wxPENSTYLE_USER_DASH);
+    wxPen pen(settings.colors.GridColor, settings.lineWidth, wxPENSTYLE_USER_DASH);
     wxDash dashes[2] = {1, 7};
     pen.SetDashes(2, dashes);
     dc.SetTextForeground(settings.colors.GridColor);
@@ -476,10 +478,10 @@ void Plot::Paint(wxDC &dc, PlotSettings &settings)
     if(settings.style == SWEEP) {
         time_t first_ticks = wxDateTime::Now().GetTicks();
         int x = w*fmod(first_ticks, settings.TotalSeconds) / settings.TotalSeconds;
-        dc.SetPen(wxPen(*wxWHITE, 2));
-        dc.DrawLine(settings.rect.x + x + 2,
+        dc.SetPen(wxPen(*wxWHITE, 2*settings.lineWidth));
+        dc.DrawLine(settings.rect.x + x + 2*settings.lineWidth,
                     settings.rect.y,
-                    settings.rect.x + x + 2,
+                    settings.rect.x + x + 2*settings.lineWidth,
                     settings.rect.y + h);
     }
 }

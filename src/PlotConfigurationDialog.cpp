@@ -32,6 +32,7 @@
 #include "PlotConfigurationDialog.h"
 #include "PlotsDialog.h"
 #include "AboutDialog.h"
+#include "DpiCompat.h"
 
 PlotConfigurationDialog::PlotConfigurationDialog(wxWindow* parent, PlotsDialog &m_dialog, int index) : PlotConfigurationDialogBase(parent), m_PlotsDialog(m_dialog), m_index(index)
 {
@@ -83,6 +84,25 @@ PlotConfigurationDialog::PlotConfigurationDialog(wxWindow* parent, PlotsDialog &
 #else
     m_cbShowTitleBar->SetValue(pConf->Read(_T("PlotShowTitleBar"), m_cbShowTitleBar->GetValue()));
 #endif
+
+    // created with a fixed width of 20 pixels
+    m_button5->SetMinSize(PlotsFromDIP(this, wxSize(20, -1)));
+
+    // the list of plot types has a fixed default width which cuts off the
+    // names, so fit it to the longest one
+    wxListView *list = m_listbook1->GetListView();
+    if(list->InReportView() && list->GetColumnCount() > 0) {
+        int width = 0;
+        for(size_t i = 0; i < m_listbook1->GetPageCount(); i++)
+            width = wxMax(width, list->GetTextExtent(m_listbook1->GetPageText(i)).x);
+        width += PlotsFromDIP(this, 20);
+        // widen the list before its column, or it gets scrollbars
+        list->SetSize(2*width, 2*list->GetBestSize().y);
+        list->SetColumnWidth(0, width);
+        list->InvalidateBestSize();
+        m_listbook1->InvalidateBestSize();
+    }
+    GetSizer()->Fit(this);
 
 #ifdef __OCPN__ANDROID__ 
     GetHandle()->setStyleSheet( qtStyleSheet);
@@ -155,10 +175,33 @@ bool PlotConfigurationDialog::ShowTitleBar(int index)
 #endif
 }
 
+wxFont PlotConfigurationDialog::PlotFont(wxWindow *window)
+{
+    wxFont font = m_font;
+    if(!font.IsOk())
+        font = GetOCPNGUIScaledFont_PlugIn(_("Dialog"));
+    if(!font.IsOk())
+        font = *wxNORMAL_FONT;
+#if defined(__WXMSW__) && wxCHECK_VERSION(3,1,3)
+    // the buffered dc does not do this by itself
+    font.WXAdjustToPPI(window->GetDPI());
+#endif
+    return font;
+}
+
+int PlotConfigurationDialog::PlotMinHeight(wxWindow *window)
+{
+    // leave room for the five scale labels of each plot
+    wxFont font = PlotFont(window);
+    int w, h;
+    window->GetTextExtent(_T("0"), &w, &h, NULL, NULL, &font);
+    return wxMax(PlotsFromDIP(window, m_sPlotMinHeight->GetValue()), 5*h);
+}
+
 void PlotConfigurationDialog::OnFont( wxCommandEvent& event )
 {
     wxFontData init_font_data;
-    init_font_data.SetInitialFont(m_font);
+    init_font_data.SetInitialFont(PlotFont(this));
     wxFontDialog dlg(GetParent(), init_font_data);
     dlg.Centre();
     if (dlg.ShowModal() != wxID_CANCEL) {

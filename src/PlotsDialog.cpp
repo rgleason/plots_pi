@@ -29,6 +29,7 @@
 #include "plots_pi.h"
 #include "PlotConfigurationDialog.h"
 #include "PlotsDialog.h"
+#include "DpiCompat.h"
 
 #include "Plot.h"
 
@@ -96,6 +97,17 @@ PlotsDialog::PlotsDialog(wxWindow* parent, int index)
 
     initialized = true;
     SetupPlot();
+
+#if wxCHECK_VERSION(3,1,3) && !defined(__OCPN__ANDROID__)
+    // moved to a display with another scale
+    Bind(wxEVT_DPI_CHANGED, [this](wxDPIChangedEvent &event) {
+        event.Skip();
+        CallAfter([this]() {
+            SetupPlot();
+            m_swPlots->Refresh(false);
+        });
+    });
+#endif
 
 #ifdef __OCPN__ANDROID__ 
     GetHandle()->setAttribute(Qt::WA_AcceptTouchEvents);
@@ -176,13 +188,15 @@ void PlotsDialog::OnPaint( wxPaintEvent& event )
         return;
 
     wxAutoBufferedPaintDC dc( window );
-    dc.SetFont(m_configuration.m_font);
+    dc.SetFont(m_configuration.PlotFont(window));
     dc.SetBrush(*wxTRANSPARENT_BRUSH);
 
     double vmgcourse;
     m_configuration.m_tVMGCourse->GetValue().ToDouble(&vmgcourse);
     PlotSettings settings(PlotColorSchemes[m_configuration.m_cColors->GetSelection()],
                           TotalSeconds(), (PlotStyle)m_configuration.m_cPlotStyle->GetSelection(), vmgcourse);
+    settings.lineWidth = wxMax(1, PlotsFromDIP(window, 1));
+    settings.traceLabelOffset = PlotsFromDIP(window, 40);
 
     dc.SetBackground(wxBrush(settings.colors.BackgroundColor));
     dc.Clear();
@@ -192,7 +206,7 @@ void PlotsDialog::OnPaint( wxPaintEvent& event )
         return;
     }
 
-    int PlotHeight = wxMax(m_configuration.PlotMinHeight(),
+    int PlotHeight = wxMax(m_configuration.PlotMinHeight(window),
                            window->GetSize().y / PlotCount());
 
     int plotcount = 0;
@@ -238,7 +252,7 @@ void PlotsDialog::SetupPlot()
         return;
             
     int count = wxMax(PlotCount(), 1); // even with no plots, make size of one plot
-    int minh = m_configuration.PlotMinHeight() * count;
+    int minh = m_configuration.PlotMinHeight(m_swPlots) * count;
 
     int w, h;
     m_swPlots->GetSize(&w, &h);

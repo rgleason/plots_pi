@@ -37,13 +37,15 @@ enum PlotStyle { CONTINUOUS, SWEEP };
 struct PlotSettings
 {
     PlotSettings(PlotColor &c, int totalseconds, PlotStyle s, double course)
-    : colors(c), TotalSeconds(totalseconds), style(s), vmgcourse(course) {}
+    : colors(c), TotalSeconds(totalseconds), style(s), vmgcourse(course),
+      lineWidth(1), traceLabelOffset(40) {}
 
     wxRect rect;
     PlotColor &colors;
     int TotalSeconds;
     enum PlotStyle style;
     double vmgcourse;
+    int lineWidth, traceLabelOffset;  // pixels, scaled for the display
 };
 
 struct TraceSettings

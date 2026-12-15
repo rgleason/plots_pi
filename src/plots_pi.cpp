@@ -36,6 +36,7 @@
 #include "plots_pi.h"
 #include "PlotConfigurationDialog.h"
 #include "PlotsDialog.h"
+#include "DpiCompat.h"
 #include "PreferencesDialog.h"
 #include "icons.h"
 
@@ -693,8 +694,9 @@ void plots_pi::CreatePlots()
 
         dlg->Move(pConf->Read ( _T ( "DialogPosX" ), 20L ),
                   pConf->Read ( _T ( "DialogPosY" ), 20L ));
-        dlg->SetSize(pConf->Read ( _T ( "DialogW" ), 400L ),
-                     pConf->Read ( _T ( "DialogH" ), 300L ));
+        wxSize size = PlotsFromDIP(dlg, wxSize(400, 300));
+        dlg->SetSize(pConf->Read ( _T ( "DialogW" ), (long)size.x ),
+                     pConf->Read ( _T ( "DialogH" ), (long)size.y ));
 
         wxIcon icon;
         icon.CopyFromBitmap(*_img_plots);
