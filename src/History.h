@@ -59,6 +59,7 @@ struct History
     void AddData(double value, time_t ticks, bool resolve);
     void Clear();
 
+    static bool IsHistoryFile(wxString filename);
     static void Read(wxString filename);
     static void Write(wxString filename);
     static int Divisor(int i);

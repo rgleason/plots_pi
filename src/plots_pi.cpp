@@ -407,10 +407,13 @@ void plots_pi::SetPluginMessage(wxString &message_id, wxString &message_body)
     Json::Value v;
 
     if(message_id == _T("WMM_VARIATION_BOAT")) {
-        if(r.parse( static_cast<std::string>(message_body), v ) == 0) {
-            wxString sdecl = v["Decl"].asString();
-            sdecl.ToDouble(&m_declination);
-            m_declinationTime = wxDateTime::Now();
+        if(r.parse( static_cast<std::string>(message_body), v ) &&
+           v.isObject() && v["Decl"].isNumeric()) {
+            double decl = v["Decl"].asDouble(); // positive east
+            if(decl >= -180 && decl <= 180) {
+                m_declination = decl;
+                m_declinationTime = wxDateTime::Now();
+            }
         }
     }
 }
@@ -499,7 +502,19 @@ wxString plots_pi::StandardPath()
     if (!wxDirExists(stdPath))
       wxMkdir(stdPath);
 
-    stdPath += s + _T("weather_routing");
+    // Up to 2.3.15 the history file was in weather_routing's folder
+    wxString oldData = stdPath + s + _T("weather_routing") + s + _T("data");
+
+    stdPath += s + _T("plots");
+
+    // Move it here, but only if it is a plots history file
+    wxString newData = stdPath + s + _T("data");
+    if (!wxFileExists(newData) && History::IsHistoryFile(oldData)) {
+        if (!wxDirExists(stdPath))
+            wxMkdir(stdPath);
+        if (wxRenameFile(oldData, newData, false))
+            wxLogMessage("plots_pi: moved history file %s to %s", oldData, newData);
+    }
 
 #ifdef __WXOSX__
     // Compatibility with pre-OCPN-4.2; move config dir to
@@ -536,7 +551,10 @@ void plots_pi::SetNMEASentence( wxString &sentence )
     if( nmea.LastSentenceIDReceived == _T("HDM") ) {
         if( nmea.Parse() ) {
             if( !isnan(nmea.Hdm.DegreesMagnetic) ) {
-                AddData(HDG, nmea.Hdm.DegreesMagnetic - Declination());
+                // true = magnetic + variation (positive east), from 0 to 360
+                double declination = Declination();
+                if( !isnan(declination) ) // unknown until wmm_pi sends it
+                    AddData(HDG, heading_resolve(nmea.Hdm.DegreesMagnetic + declination, 180));
                 AddData(HDM, nmea.Hdm.DegreesMagnetic);
             }
         }

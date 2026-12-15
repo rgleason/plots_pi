@@ -25,6 +25,7 @@
  */
 
 #include <wx/wx.h>
+#include <wx/filefn.h>
 #include <wx/wfstream.h>
 
 #include "History.h"
@@ -124,6 +125,17 @@ void History::Clear()
 }
 
 const int history_magic = 0xfe01 + HISTORY_COUNT;
+
+bool History::IsHistoryFile(wxString filename)
+{
+    if(!wxFileExists(filename))
+        return false;
+
+    wxFFileInputStream is(filename);
+    int magic = 0;
+    return is.IsOk() && is.Read(&magic, sizeof magic).LastRead() == sizeof magic &&
+        magic == history_magic;
+}
 
 void History::Read(wxString filename)
 {
