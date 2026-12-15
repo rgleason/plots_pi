@@ -24,6 +24,8 @@
  ***************************************************************************
  */
 
+#include <wx/dcbuffer.h>
+
 #include "plots_pi.h"
 #include "PlotConfigurationDialog.h"
 #include "PlotsDialog.h"
@@ -38,6 +40,10 @@ PlotsDialog::PlotsDialog(wxWindow* parent, int index)
       m_configuration(parent, *this, index),
       m_lastTimerTotalSeconds(0)
 {
+    // OnPaint draws the whole window in one step, so to avoid flicker
+    // it must not be erased first
+    m_swPlots->SetBackgroundStyle(wxBG_STYLE_PAINT);
+
     m_tRefreshTimer.Connect(wxEVT_TIMER, wxTimerEventHandler
                             ( PlotsDialog::OnRefreshTimer ), NULL, this);
     m_tRefreshTimer.Start(1000);
@@ -169,7 +175,7 @@ void PlotsDialog::OnPaint( wxPaintEvent& event )
     if(!window)
         return;
 
-    wxPaintDC dc( window );
+    wxAutoBufferedPaintDC dc( window );
     dc.SetFont(m_configuration.m_font);
     dc.SetBrush(*wxTRANSPARENT_BRUSH);
 
@@ -178,7 +184,8 @@ void PlotsDialog::OnPaint( wxPaintEvent& event )
     PlotSettings settings(PlotColorSchemes[m_configuration.m_cColors->GetSelection()],
                           TotalSeconds(), (PlotStyle)m_configuration.m_cPlotStyle->GetSelection(), vmgcourse);
 
-    window->SetBackgroundColour(settings.colors.BackgroundColor);
+    dc.SetBackground(wxBrush(settings.colors.BackgroundColor));
+    dc.Clear();
 
     if(PlotCount() == 0) {
         dc.DrawText(_("No Plots Enabled"), 0, 0);
@@ -261,11 +268,11 @@ void PlotsDialog::OnClose( wxCloseEvent& )
 void PlotsDialog::OnRefreshTimer( wxTimerEvent & )
 {
     if(m_lastTimerTotalSeconds != TotalSeconds())
-        Refresh();
+        m_swPlots->Refresh(false);
     else
     for(std::list<Plot*>::iterator it=m_plots.begin(); it != m_plots.end(); it++)
         if((*it)->Visible() && (*it)->NewData(TotalSeconds())) {
-            Refresh();
+            m_swPlots->Refresh(false);
             break;
         }
 

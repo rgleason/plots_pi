@@ -39,6 +39,10 @@
 #include "PreferencesDialog.h"
 #include "icons.h"
 
+#ifdef __OCPN__ANDROID__
+#include "pidc.h"
+#endif
+
 History g_history[HISTORY_COUNT];
 
 double heading_resolve(double degrees, double ref)
@@ -298,6 +302,9 @@ bool plots_pi::RenderOverlay(wxDC &dc, PlugIn_ViewPort *vp)
 
 bool plots_pi::RenderGLOverlay(wxGLContext *pcontext, PlugIn_ViewPort *vp)
 {
+#ifdef __OCPN__ANDROID__
+    Render(NULL, *vp); // piDC sets what it needs
+#else
     glEnable( GL_LINE_SMOOTH );
     glEnable( GL_BLEND );
 
@@ -305,6 +312,7 @@ bool plots_pi::RenderGLOverlay(wxGLContext *pcontext, PlugIn_ViewPort *vp)
 
     glDisable( GL_BLEND );
     glDisable( GL_LINE_SMOOTH );
+#endif
 
     return true;
 }
@@ -321,6 +329,10 @@ void plots_pi::Render(wxDC *dc, PlugIn_ViewPort &vp)
     double brg, dist, dlat, dlon;
     wxPoint r0, r1, r2;
 
+    // Android has OpenGL ES 2, without glBegin, glVertex and glColor. The plugin
+    // can't even be loaded there if it refers to them, so it always draws the
+    // plain line, using piDC.
+#ifndef __OCPN__ANDROID__
     if(m_PreferencesDialog->m_cbCoursePredictionBlended->GetValue()) {
         if(dc)
             return;
@@ -375,7 +387,9 @@ void plots_pi::Render(wxDC *dc, PlugIn_ViewPort &vp)
         }
 
         glEnd();
-    } else {
+    } else
+#endif
+    {
         if(!g_history[LAT].LastValue(lat0) ||
            !g_history[LON].LastValue(lon0) ||
            !g_history[LAT].LastValue(lat1, ticks) ||
@@ -391,12 +405,19 @@ void plots_pi::Render(wxDC *dc, PlugIn_ViewPort &vp)
             dc->SetPen(wxPen(*wxRED, 3));
             dc->DrawLine( r0.x, r0.y, r1.x, r1.y);
         } else {
+#ifdef __OCPN__ANDROID__
+            piDC pidc;
+            pidc.SetVP(&vp);
+            pidc.SetPen(wxPen(*wxRED, 3));
+            pidc.DrawLine( r0.x, r0.y, r1.x, r1.y);
+#else
             glColor3ub(255, 0, 0);
             glLineWidth(3.0);
             glBegin(GL_LINES);
             glVertex2i(r0.x, r0.y);
             glVertex2i(r1.x, r1.y);
             glEnd();
+#endif
         }
     }
 }
