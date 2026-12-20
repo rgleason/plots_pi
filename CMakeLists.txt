@@ -71,9 +71,9 @@ set(LONG_DESCRIPTION "Sailing Performance: Plot speed and course over ground to 
 
 set(VERSION_MAJOR "2")
 set(VERSION_MINOR "3")
-set(VERSION_PATCH "17")
+set(VERSION_PATCH "18")
 set(VERSION_TWEAK "0")
-set(VERSION_DATE  "16/12/2026") # DD/MM/YYYY format
+set(VERSION_DATE  "20/12/2026") # DD/MM/YYYY format
 set(OCPN_MIN_VERSION "ov58")
 
 set(OCPN_API_VERSION_MAJOR "1")
@@ -115,7 +115,8 @@ set(XML_DESCRIPTION ${LONG_DESCRIPTION})
 
 option(PLUGIN_USE_SVG "Use SVG graphics" ON)
 
-set(CMAKE_CXX_STANDARD 11)
+# 17: the Android panel icon needs guaranteed copy elision, see plots_pi.cpp
+set(CMAKE_CXX_STANDARD 17)
 
 # Prefer libGL.so to libOpenGL.so, see CMP0072
 set(OpenGL_GL_PREFERENCE "LEGACY")   # not operational

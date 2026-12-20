@@ -33,10 +33,22 @@
 class plots_pi;
 class Plot;
 
+// A window manager draws no title bar or border on Android, so there the
+// dialog draws its own: a bar to move it with a close button, and a grip
+// in the bottom right corner to resize it.
+class PlotsFrameGrip : public wxWindow
+{
+public:
+    PlotsFrameGrip(wxWindow *parent, int size);
+
+private:
+    void OnPaint(wxPaintEvent &event);
+};
+
 class PlotsDialog: public PlotsDialogBase
 {
 public:
-    PlotsDialog(wxWindow* parent, int index);
+    PlotsDialog(wxWindow* parent, plots_pi &plugin, int index);
     ~PlotsDialog();
 
 #ifdef __OCPN__ANDROID__
@@ -53,6 +65,12 @@ public:
 
     void SetupPlot();
 
+    // Moving or resizing with the own title bar and grip, in screen
+    // coordinates. Public for the Android touch filter.
+    void FrameDragBegin( bool resize, const wxPoint& screen );
+    void FrameDragTo( const wxPoint& screen );
+    void FrameDragEnd();
+
 private:
     void OnTimeChoice( wxCommandEvent& event ) { Refresh(); }
     void OnConfiguration( wxCommandEvent& event );
@@ -61,11 +79,26 @@ private:
     void OnRefreshTimer( wxTimerEvent & );
     void OnDownTimer( wxTimerEvent & ) { m_swPlots->PopupMenu( m_menu1, m_downPos ); }
 
+    void AddOwnFrame();
+    void OnFrameDragStart( wxMouseEvent& event );
+    void OnFrameDragMotion( wxMouseEvent& event );
+    void OnFrameDragEnd( wxMouseEvent& event );
+    void OnFrameCaptureLost( wxMouseCaptureLostEvent& event );
+    void OnFrameClose( wxCommandEvent& event );
+
     int PlotCount();
     int TotalSeconds();
 
     bool initialized;
+    plots_pi &m_plots_pi;
     PlotConfigurationDialog m_configuration;
+
+    enum FrameDrag { DRAG_NONE, DRAG_MOVE, DRAG_SIZE };
+    FrameDrag m_frameDrag;
+    wxWindow *m_frameDragWindow; // holding the mouse capture, if any
+    wxPoint m_frameDragStart, m_frameDragPosition;
+    wxSize m_frameDragSize;
+    wxWindow *m_frameHeader, *m_frameTitle, *m_frameGrip;
 
     wxPoint m_downPos, m_startPos, m_startMouse;
 

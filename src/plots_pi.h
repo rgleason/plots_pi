@@ -140,6 +140,7 @@ public:
 
       void OnInitTimer( wxTimerEvent & );
       void OnToolbarToolCallback(int id);
+      void UpdateToolbarState();
 
       bool RenderOverlay(wxDC &dc, PlugIn_ViewPort *vp);
       bool RenderGLOverlay(wxGLContext *pcontext, PlugIn_ViewPort *vp);
@@ -162,6 +163,9 @@ private:
       bool SaveConfig(void);
       void WriteHistory();
       void CreatePlots();
+#ifndef __OCPN__ANDROID__
+      void LoadPanelIcon();
+#endif
 
       wxString StandardPath();
 
@@ -178,6 +182,7 @@ private:
 
       wxTimer m_InitTimer, m_HistoryWriteTimer;
 
+      bool m_historyLoaded;
       double m_declination;
       wxDateTime m_declinationTime;
       wxDateTime m_declinationRequestTime;

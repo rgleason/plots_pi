@@ -73,37 +73,46 @@ extern "C" DECL_EXP void destroy_pi(opencpn_plugin* p)
 //
 //---------------------------------------------------------------------------------------------------------
 
-plots_pi::plots_pi(void *ppimgr)
-    : opencpn_plugin_118(ppimgr)
+#ifdef __OCPN__ANDROID__
+// As in celestial_navigation_pi: OpenCPN copies the Plugins-list icon with
+// pbm0->GetSubBitmap(), then unloads a disabled plugin (a new import starts
+// disabled) and keeps the copy. GetSubBitmap() is virtual, so it runs in
+// whichever wx built the wxBitmap object. On Android this plugin links its
+// own static wx, so a wxBitmap built here leaves the copy pointing into the
+// unloaded library and the next Plugins list crashes in wxGDIObject::IsOk().
+// m_panelBitmap is therefore initialized directly from GetBitmapFromSVGFile(),
+// which C++17 guarantees constructs it in place inside OpenCPN. Assigning or
+// copying into it would run this library's wx again.
+static_assert(__cplusplus >= 201703L,
+              "Android panel icon relies on C++17 guaranteed copy elision");
+
+static wxBitmap HostBuiltPanelBitmap()
 {
+    wxFileName fn;
+    fn.SetPath(GetPluginDataDir("plots_pi"));
+    fn.AppendDir("data");
+    fn.SetFullName("plots_panel.svg");
+    return GetBitmapFromSVGFile(fn.GetFullPath(), 32, 32);
+}
+#endif
+
+plots_pi::plots_pi(void *ppimgr)
+    : opencpn_plugin_118(ppimgr),
+#ifdef __OCPN__ANDROID__
+      m_panelBitmap(HostBuiltPanelBitmap()),
+#endif
+      m_parent_window(NULL),
+      m_PreferencesDialog(NULL),
+      m_leftclick_tool_id(-1),
+      m_historyLoaded(false)
+{
+    // once, as Init runs again each time the plugin is enabled
+    m_InitTimer.Bind(wxEVT_TIMER, &plots_pi::OnInitTimer, this);
+    m_HistoryWriteTimer.Bind(wxEVT_TIMER, &plots_pi::OnHistoryWriteTimer, this);
+
     // Create the PlugIn icons
     initialize_images();
 
-// Create the PlugIn icons  -from shipdriver
-// loads png file for the listing panel icon
-    wxFileName fn;
-    auto path = GetPluginDataDir("plots_pi");
-    fn.SetPath(path);
-    fn.AppendDir("data");
-    fn.SetFullName("plots_panel.png");
-
-    path = fn.GetFullPath();
-
-    wxInitAllImageHandlers();
-
-    wxLogDebug(wxString("Using icon path: ") + path);
-    if (!wxImage::CanRead(path)) {
-        wxLogDebug("Initiating image handlers.");
-        wxInitAllImageHandlers();
-    }
-    wxImage panelIcon(path);
-    if (panelIcon.IsOk())
-        m_panelBitmap = wxBitmap(panelIcon);
-    else
-        wxLogWarning("Climatology panel icon has NOT been loaded");
-// End of from Shipdriver	
-
-	
     m_declination = NAN;
 }
 
@@ -130,8 +139,6 @@ int plots_pi::Init(void)
     // use a timer to delay loading history so that the plugin
     // does not slow down startup... this could be in a thread also
 
-    m_InitTimer.Connect(wxEVT_TIMER, wxTimerEventHandler
-                                ( plots_pi::OnInitTimer ), NULL, this);
     m_InitTimer.Start(5000, true); // 5 seconds
 
 #ifdef PLUGIN_USE_SVG
@@ -157,18 +164,25 @@ bool plots_pi::DeInit(void)
 {
     SaveConfig();
 
-    // write history
-    if(m_PreferencesDialog)
+    m_InitTimer.Stop();
+    m_HistoryWriteTimer.Stop();
+
+    // Only once it was read: before then it would replace the file with
+    // what came in since Init.
+    if(m_historyLoaded)
         WriteHistory();
 
-    for(unsigned int i=0; i<m_PlotsDialogs.size(); i++) {
-        PlotsDialog* dlg = m_PlotsDialogs[i];
+    // closing a dialog looks at the others, so take them out of the list first
+    std::vector<PlotsDialog*> dialogs;
+    dialogs.swap(m_PlotsDialogs);
+    for(unsigned int i=0; i<dialogs.size(); i++) {
+        PlotsDialog* dlg = dialogs[i];
         dlg->Close();
         delete dlg;
     }
-    m_PlotsDialogs.clear();
 
     delete m_PreferencesDialog;
+    m_PreferencesDialog = NULL;
 
     RemovePlugInTool(m_leftclick_tool_id);
 
@@ -211,9 +225,16 @@ int plots_pi::GetPlugInVersionPost()
 //    return new wxBitmap(_img_plots->ConvertToImage().Copy());
 //}
 
-// Shipdriver uses the climatology_panel.png file to make the bitmap.
-wxBitmap *plots_pi::GetPlugInBitmap()  { return &m_panelBitmap; }
-// End of shipdriver process
+// Also asked for when the plugin is disabled, without Init
+wxBitmap *plots_pi::GetPlugInBitmap()
+{
+    // On Android OpenCPN built it in the constructor: never assign to it there
+#ifndef __OCPN__ANDROID__
+    if(!m_panelBitmap.IsOk())
+        LoadPanelIcon();
+#endif
+    return &m_panelBitmap;
+}
 
 
 wxString plots_pi::GetCommonName()
@@ -265,18 +286,22 @@ double plots_pi::Declination()
 
 void plots_pi::OnInitTimer( wxTimerEvent & )
 {
-    // read history
-    wxString data = StandardPath() + _T("data");
-    History::Read(data);
+    // The history stays in memory while the plugin is disabled, and reading
+    // adds to it, so read it only the first time.
+    if(!m_historyLoaded) {
+        wxString data = StandardPath() + _T("data");
+        History::Read(data);
+        m_historyLoaded = true;
+    }
 
-    m_HistoryWriteTimer.Connect(wxEVT_TIMER, wxTimerEventHandler
-                                ( plots_pi::OnHistoryWriteTimer ), NULL, this);
     m_HistoryWriteTimer.Start(1000*60*20); // every 20 minutes
 }
 
 void plots_pi::OnToolbarToolCallback(int id)
 {
     CreatePlots();
+    if(m_PlotsDialogs.empty()) // the number of plots can be set to 0
+        return;
 
     bool shown = !m_PlotsDialogs[0]->IsShown();
     for(unsigned int i=0; i<m_PlotsDialogs.size(); i++) {
@@ -293,7 +318,46 @@ void plots_pi::OnToolbarToolCallback(int id)
     }
 
     RearrangeWindow();
+    UpdateToolbarState();
 }
+
+// the tool is shown pressed while any plot is shown
+void plots_pi::UpdateToolbarState()
+{
+    bool shown = false;
+    for(unsigned int i=0; i<m_PlotsDialogs.size(); i++)
+        if(m_PlotsDialogs[i]->IsShown())
+            shown = true;
+    SetToolbarItemState(m_leftclick_tool_id, shown);
+}
+
+#ifndef __OCPN__ANDROID__
+// The icon of the plugin manager. Draw it from the svg at the size the
+// display needs, or else load the png.
+void plots_pi::LoadPanelIcon()
+{
+    wxFileName fn;
+    fn.SetPath(GetPluginDataDir("plots_pi"));
+    fn.AppendDir("data");
+
+    int size = 32;
+    wxWindow *window = GetOCPNCanvasWindow();
+    if(window)
+        size = PlotsFromDIP(window, size);
+    fn.SetFullName("plots_panel.svg");
+    if(fn.FileExists())
+        m_panelBitmap = GetBitmapFromSVGFile(fn.GetFullPath(), size, size);
+
+    if(!m_panelBitmap.IsOk()) {
+        fn.SetFullName("plots_panel.png");
+        wxImage panelIcon(fn.GetFullPath());
+        if(panelIcon.IsOk())
+            m_panelBitmap = wxBitmap(panelIcon);
+        else
+            wxLogWarning("plots_pi: panel icon %s was not loaded", fn.GetFullPath());
+    }
+}
+#endif
 
 bool plots_pi::RenderOverlay(wxDC &dc, PlugIn_ViewPort *vp)
 {
@@ -687,7 +751,7 @@ void plots_pi::CreatePlots()
     for(int i=0; i<m_PreferencesDialog->m_sPlotCount->GetValue(); i++) {
         if(i < (int)m_PlotsDialogs.size())
             continue;
-        PlotsDialog *dlg = new PlotsDialog(m_parent_window, i);
+        PlotsDialog *dlg = new PlotsDialog(m_parent_window, *this, i);
         m_PlotsDialogs.push_back(dlg);
 
         pConf->SetPath ( wxString::Format( "/Settings/Plots/%d", i ) );
