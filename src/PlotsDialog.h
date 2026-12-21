@@ -76,6 +76,7 @@ private:
     void OnConfiguration( wxCommandEvent& event );
 
     void OnClose( wxCloseEvent& );
+    void RefreshPlots();
     void OnRefreshTimer( wxTimerEvent & );
     void OnDownTimer( wxTimerEvent & ) { m_swPlots->PopupMenu( m_menu1, m_downPos ); }
 
@@ -87,6 +88,8 @@ private:
     void OnFrameClose( wxCommandEvent& event );
 #ifdef __OCPN__ANDROID__
     void OnFramePanGesture( wxQT_PanGestureEvent& event );
+    void OnGripPanGesture( wxQT_PanGestureEvent& event );
+    void FramePanGesture( wxQT_PanGestureEvent& event, bool resize );
 #endif
 
     int PlotCount();

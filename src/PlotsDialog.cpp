@@ -50,9 +50,11 @@ PlotsDialog::PlotsDialog(wxWindow* parent, plots_pi &plugin, int index)
     AddOwnFrame();
 #endif
 
+#ifndef __OCPN__ANDROID__
     // OnPaint draws the whole window in one step, so to avoid flicker
-    // it must not be erased first
+    // it must not be erased first. Not on Android: see OnPaint.
     m_swPlots->SetBackgroundStyle(wxBG_STYLE_PAINT);
+#endif
 
     m_tRefreshTimer.Connect(wxEVT_TIMER, wxTimerEventHandler
                             ( PlotsDialog::OnRefreshTimer ), NULL, this);
@@ -113,7 +115,7 @@ PlotsDialog::PlotsDialog(wxWindow* parent, plots_pi &plugin, int index)
         event.Skip();
         CallAfter([this]() {
             SetupPlot();
-            m_swPlots->Refresh(false);
+            RefreshPlots();
         });
     });
 #endif
@@ -196,7 +198,14 @@ void PlotsDialog::OnPaint( wxPaintEvent& event )
     if(!window)
         return;
 
+#ifdef __OCPN__ANDROID__
+    // wxQt on Android shows nothing of a buffered paint or of a window with
+    // wxBG_STYLE_PAINT: the plots stayed empty (Sean D'Epagnier found the
+    // same in 2018, 1de30e0). Paint directly and let Qt fill the background.
+    wxPaintDC dc( window );
+#else
     wxAutoBufferedPaintDC dc( window );
+#endif
     dc.SetFont(m_configuration.PlotFont(window));
     dc.SetBrush(*wxTRANSPARENT_BRUSH);
 
@@ -207,6 +216,10 @@ void PlotsDialog::OnPaint( wxPaintEvent& event )
     settings.lineWidth = wxMax(1, PlotsFromDIP(window, 1));
     settings.traceLabelOffset = PlotsFromDIP(window, 40);
 
+#ifdef __OCPN__ANDROID__
+    if(window->GetBackgroundColour() != settings.colors.BackgroundColor)
+        window->SetBackgroundColour(settings.colors.BackgroundColor);
+#endif
     dc.SetBackground(wxBrush(settings.colors.BackgroundColor));
     dc.Clear();
 
@@ -366,9 +379,13 @@ void PlotsDialog::AddOwnFrame()
         // Android build environment cannot compile (math3d is missing).
         dragged[i]->GetHandle()->setAttribute(Qt::WA_AcceptTouchEvents);
         dragged[i]->GetHandle()->grabGesture(Qt::PanGesture);
+        // one handler each: the event object of a gesture is not reliably
+        // the window it was grabbed on, and the grip moved the dialog
         dragged[i]->Connect(wxEVT_QT_PANGESTURE,
                             (wxObjectEventFunction)(wxEventFunction)
-                            &PlotsDialog::OnFramePanGesture, NULL, this);
+                            (dragged[i] == m_frameGrip
+                             ? &PlotsDialog::OnGripPanGesture
+                             : &PlotsDialog::OnFramePanGesture), NULL, this);
 #else
         dragged[i]->Bind(wxEVT_LEFT_DOWN, &PlotsDialog::OnFrameDragStart, this);
         dragged[i]->Bind(wxEVT_MOTION, &PlotsDialog::OnFrameDragMotion, this);
@@ -422,10 +439,19 @@ void PlotsDialog::FrameDragEnd()
 #ifdef __OCPN__ANDROID__
 void PlotsDialog::OnFramePanGesture( wxQT_PanGestureEvent& event )
 {
-    wxWindow *window = dynamic_cast<wxWindow*>(event.GetEventObject());
+    FramePanGesture(event, false);
+}
+
+void PlotsDialog::OnGripPanGesture( wxQT_PanGestureEvent& event )
+{
+    FramePanGesture(event, true);
+}
+
+void PlotsDialog::FramePanGesture( wxQT_PanGestureEvent& event, bool resize )
+{
     switch(event.GetState()) {
     case GestureStarted:
-        FrameDragBegin(window && window == m_frameGrip, event.GetCursorPos());
+        FrameDragBegin(resize, event.GetCursorPos());
         break;
     case GestureUpdated:
         FrameDragTo(event.GetCursorPos());
@@ -475,14 +501,25 @@ void PlotsDialog::OnFrameClose( wxCommandEvent& )
     Close();
 }
 
+void PlotsDialog::RefreshPlots()
+{
+#ifdef __OCPN__ANDROID__
+    // as in the plugin's earlier Android builds: on wxQt refreshing only
+    // the scrolled plots window may not repaint it
+    Refresh();
+#else
+    m_swPlots->Refresh(false);
+#endif
+}
+
 void PlotsDialog::OnRefreshTimer( wxTimerEvent & )
 {
     if(m_lastTimerTotalSeconds != TotalSeconds())
-        m_swPlots->Refresh(false);
+        RefreshPlots();
     else
     for(std::list<Plot*>::iterator it=m_plots.begin(); it != m_plots.end(); it++)
         if((*it)->Visible() && (*it)->NewData(TotalSeconds())) {
-            m_swPlots->Refresh(false);
+            RefreshPlots();
             break;
         }
 
