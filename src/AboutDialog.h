@@ -28,10 +28,12 @@
 
 class plots_pi;
 
+#include "DpiCompat.h"
+
 class AboutDialog: public AboutDialogBase
 {
 public:
-    AboutDialog(wxWindow* parent) : AboutDialogBase(parent) {}
+    AboutDialog(wxWindow* parent) : AboutDialogBase(parent) { PlotsApplyDialogFont(this); }
 
     void OnAboutAuthor( wxCommandEvent& event );
 };

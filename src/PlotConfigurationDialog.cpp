@@ -90,8 +90,11 @@ PlotConfigurationDialog::PlotConfigurationDialog(wxWindow* parent, PlotsDialog &
 
     // the list of plot types has a fixed default width which cuts off the
     // names, so fit it to the longest one
-    wxListView *list = m_listbook1->GetListView();
-    if(list->InReportView() && list->GetColumnCount() > 0) {
+    PlotsApplyDialogFont(this);
+
+    wxListbook *listbook = dynamic_cast<wxListbook*>(m_listbook1);
+    wxListView *list = listbook ? listbook->GetListView() : NULL;
+    if(list && list->InReportView() && list->GetColumnCount() > 0) {
         int width = 0;
         for(size_t i = 0; i < m_listbook1->GetPageCount(); i++)
             width = wxMax(width, list->GetTextExtent(m_listbook1->GetPageText(i)).x);
@@ -102,11 +105,12 @@ PlotConfigurationDialog::PlotConfigurationDialog(wxWindow* parent, PlotsDialog &
         list->InvalidateBestSize();
         m_listbook1->InvalidateBestSize();
     }
-    GetSizer()->Fit(this);
 
 #ifdef __OCPN__ANDROID__ 
     GetHandle()->setStyleSheet( qtStyleSheet);
 #endif
+    // the style sheet changes the size of check boxes
+    PlotsApplyDialogFont(this);
 }
 
 PlotConfigurationDialog::~PlotConfigurationDialog()

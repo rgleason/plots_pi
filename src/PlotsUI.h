@@ -28,6 +28,7 @@
 #include <wx/statbox.h>
 #include <wx/panel.h>
 #include <wx/listbook.h>
+#include <wx/choicebk.h>
 #include <wx/listctrl.h>
 #include <wx/stattext.h>
 #include <wx/spinctrl.h>
@@ -91,7 +92,7 @@ class PlotConfigurationDialogBase : public wxDialog
 	private:
 
 	protected:
-		wxListbook* m_listbook1;
+		wxBookCtrlBase* m_listbook1; // wxChoicebook on Android, see PlotsUI.cpp
 		wxButton* m_button5;
 		wxPanel* m_panel2;
 		wxPanel* m_panel3;

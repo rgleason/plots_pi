@@ -50,4 +50,37 @@ T PlotsFromDIP(wxWindow *window, T size)
 
 #endif
 
+#include <wx/sizer.h>
+#include <wx/toplevel.h>
+#include "ocpn_plugin.h"
+
+// Give a dialog and every control in it OpenCPN's "Dialog" font, which
+// follows the user's font setting and the display scale, so all text in
+// it has one size; then size the dialog to its contents, no larger than
+// the display.
+inline void PlotsApplyDialogFont(wxWindow *window, const wxFont &font)
+{
+    window->SetFont(font);
+    wxWindowList &children = window->GetChildren();
+    for(wxWindowList::iterator it = children.begin(); it != children.end(); ++it)
+        if(!(*it)->IsTopLevel())
+            PlotsApplyDialogFont(*it, font);
+}
+
+inline void PlotsApplyDialogFont(wxTopLevelWindow *dialog)
+{
+    wxFont font = GetOCPNGUIScaledFont_PlugIn(_("Dialog"));
+    if(font.IsOk())
+        PlotsApplyDialogFont((wxWindow*)dialog, font);
+    if(dialog->GetSizer()) {
+        dialog->GetSizer()->SetSizeHints(dialog);
+        dialog->Fit();
+    }
+    wxSize display = ::wxGetDisplaySize(), size = dialog->GetSize();
+    if(size.x > display.x || size.y > display.y) {
+        dialog->SetSize(wxMin(size.x, display.x), wxMin(size.y, display.y));
+        dialog->Centre();
+    }
+}
+
 #endif

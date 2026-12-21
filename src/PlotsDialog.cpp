@@ -155,6 +155,12 @@ void PlotsDialog::OnEvtPanGesture( wxQT_PanGestureEvent &event)
         default:
         {
             wxPoint pos = event.GetCursorPos();
+            // a finger never holds perfectly still: only a real drag moves
+            // the dialog and cancels the long press that opens the menu
+            wxPoint d = pos - m_startMouse;
+            int slop = PlotsFromDIP(this, 12);
+            if(m_tDownTimer.IsRunning() && d.x*d.x + d.y*d.y < slop*slop)
+                break;
             int x = wxMax(0, pos.x + m_startPos.x - m_startMouse.x);
             int y = wxMax(0, pos.y + m_startPos.y - m_startMouse.y);
             int xmax = ::wxGetDisplaySize().x - GetSize().x;
@@ -346,6 +352,17 @@ void PlotsDialog::AddOwnFrame()
     title->SetForegroundColour(wxSystemSettings::GetColour(wxSYS_COLOUR_BTNHIGHLIGHT));
     headerSizer->Add(title, 1, wxALIGN_CENTER_VERTICAL | wxLEFT | wxRIGHT,
                      PlotsFromDIP(this, 8));
+
+    // the menu of times and Configuration that a right click opens on a
+    // desktop; a long press on the plots opens it as well
+    wxButton *menu = new wxButton(header, wxID_ANY, _T("..."), wxDefaultPosition,
+                                  wxDefaultSize, wxBU_EXACTFIT);
+    menu->SetFont(titleFont);
+    menu->SetMinSize(PlotsFromDIP(this, wxSize(40, 32)));
+    headerSizer->Add(menu, 0, wxALIGN_CENTER_VERTICAL | wxALL, PlotsFromDIP(this, 2));
+    menu->Bind(wxEVT_BUTTON, [this, menu](wxCommandEvent &) {
+        menu->PopupMenu(m_menu1, 0, menu->GetSize().y);
+    });
 
     // big enough to touch
     wxButton *close = new wxButton(header, wxID_ANY, _T("X"), wxDefaultPosition,

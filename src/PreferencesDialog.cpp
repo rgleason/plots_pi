@@ -26,6 +26,7 @@
 
 #include "plots_pi.h"
 #include "PreferencesDialog.h"
+#include "DpiCompat.h"
 #include "AboutDialog.h"
 
 PreferencesDialog::PreferencesDialog(wxWindow* parent)
@@ -57,6 +58,7 @@ PreferencesDialog::PreferencesDialog(wxWindow* parent)
 #ifdef __OCPN__ANDROID__ 
     GetHandle()->setStyleSheet( qtStyleSheet);
 #endif
+    PlotsApplyDialogFont(this);
 }
 
 PreferencesDialog::~PreferencesDialog()
