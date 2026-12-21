@@ -33,84 +33,6 @@
 
 #include "Plot.h"
 
-#ifdef __OCPN__ANDROID__
-#include <QElapsedTimer>
-#include <QEvent>
-#include <QMouseEvent>
-#include <QTouchEvent>
-#include <QWidget>
-
-// Drags the own title bar or grip on Android. As in celestial_navigation_pi
-// (AndroidTouch.h), wx mouse events are not reliable there, so this takes the
-// drag from Qt's touch events, and from mouse events only when no touch is
-// active. Android may send a mouse sequence right after a touch ends; that
-// one is ignored.
-class PlotsFrameDragFilter : public QObject
-{
-public:
-    PlotsFrameDragFilter(QWidget *widget, PlotsDialog &dialog, bool resize)
-        : QObject(widget), m_dialog(dialog), m_resize(resize),
-          m_active(false), m_touch(false)
-    {
-        widget->setAttribute(Qt::WA_AcceptTouchEvents);
-        widget->installEventFilter(this);
-    }
-
-protected:
-    bool eventFilter(QObject *, QEvent *event) override
-    {
-        QPoint global;
-        bool begin = false, end = false;
-        switch(event->type()) {
-        case QEvent::TouchBegin: case QEvent::TouchUpdate:
-        case QEvent::TouchEnd: case QEvent::TouchCancel: {
-            QTouchEvent *touch = static_cast<QTouchEvent*>(event);
-            if(touch->touchPoints().isEmpty())
-                return true;
-            global = touch->touchPoints().first().screenPos().toPoint();
-            begin = event->type() == QEvent::TouchBegin;
-            end = event->type() == QEvent::TouchEnd ||
-                  event->type() == QEvent::TouchCancel;
-            m_touch = !end;
-            if(end)
-                m_touchEnded.start();
-            event->accept();
-        } break;
-        case QEvent::MouseButtonPress: case QEvent::MouseMove:
-        case QEvent::MouseButtonRelease: {
-            if(m_touch || (m_touchEnded.isValid() && m_touchEnded.elapsed() < 500))
-                return true;
-            QMouseEvent *mouse = static_cast<QMouseEvent*>(event);
-            if(event->type() != QEvent::MouseMove && mouse->button() != Qt::LeftButton)
-                return false;
-            global = mouse->globalPos();
-            begin = event->type() == QEvent::MouseButtonPress;
-            end = event->type() == QEvent::MouseButtonRelease;
-        } break;
-        default:
-            return false;
-        }
-
-        wxPoint screen(global.x(), global.y());
-        if(begin) {
-            m_active = true;
-            m_dialog.FrameDragBegin(m_resize, screen);
-        } else if(m_active)
-            m_dialog.FrameDragTo(screen);
-
-        if(end && m_active) {
-            m_active = false;
-            m_dialog.FrameDragEnd();
-        }
-        return true;
-    }
-
-private:
-    PlotsDialog &m_dialog;
-    bool m_resize, m_active, m_touch;
-    QElapsedTimer m_touchEnded;
-};
-#endif
 
 PlotsDialog::PlotsDialog(wxWindow* parent, plots_pi &plugin, int index)
     : PlotsDialogBase( parent, wxID_ANY, _("Plots"), wxDefaultPosition, wxDefaultSize,
@@ -439,8 +361,14 @@ void PlotsDialog::AddOwnFrame()
     wxWindow *dragged[] = {m_frameHeader, m_frameTitle, m_frameGrip};
     for(unsigned int i = 0; i < sizeof dragged / sizeof *dragged; i++) {
 #ifdef __OCPN__ANDROID__
-        new PlotsFrameDragFilter(dragged[i]->GetHandle(), *this,
-                                 dragged[i] == m_frameGrip);
+        // The pan gesture that already moves the dialog from the plots.
+        // Qt's own touch events would need qevent.h, which the Qt of the
+        // Android build environment cannot compile (math3d is missing).
+        dragged[i]->GetHandle()->setAttribute(Qt::WA_AcceptTouchEvents);
+        dragged[i]->GetHandle()->grabGesture(Qt::PanGesture);
+        dragged[i]->Connect(wxEVT_QT_PANGESTURE,
+                            (wxObjectEventFunction)(wxEventFunction)
+                            &PlotsDialog::OnFramePanGesture, NULL, this);
 #else
         dragged[i]->Bind(wxEVT_LEFT_DOWN, &PlotsDialog::OnFrameDragStart, this);
         dragged[i]->Bind(wxEVT_MOTION, &PlotsDialog::OnFrameDragMotion, this);
@@ -490,6 +418,25 @@ void PlotsDialog::FrameDragEnd()
     if(resized)
         SetupPlot();
 }
+
+#ifdef __OCPN__ANDROID__
+void PlotsDialog::OnFramePanGesture( wxQT_PanGestureEvent& event )
+{
+    wxWindow *window = dynamic_cast<wxWindow*>(event.GetEventObject());
+    switch(event.GetState()) {
+    case GestureStarted:
+        FrameDragBegin(window && window == m_frameGrip, event.GetCursorPos());
+        break;
+    case GestureUpdated:
+        FrameDragTo(event.GetCursorPos());
+        break;
+    default: // finished or canceled
+        FrameDragTo(event.GetCursorPos());
+        FrameDragEnd();
+        break;
+    }
+}
+#endif
 
 void PlotsDialog::OnFrameDragStart( wxMouseEvent& event )
 {

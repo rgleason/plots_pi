@@ -66,7 +66,7 @@ public:
     void SetupPlot();
 
     // Moving or resizing with the own title bar and grip, in screen
-    // coordinates. Public for the Android touch filter.
+    // coordinates.
     void FrameDragBegin( bool resize, const wxPoint& screen );
     void FrameDragTo( const wxPoint& screen );
     void FrameDragEnd();
@@ -85,6 +85,9 @@ private:
     void OnFrameDragEnd( wxMouseEvent& event );
     void OnFrameCaptureLost( wxMouseCaptureLostEvent& event );
     void OnFrameClose( wxCommandEvent& event );
+#ifdef __OCPN__ANDROID__
+    void OnFramePanGesture( wxQT_PanGestureEvent& event );
+#endif
 
     int PlotCount();
     int TotalSeconds();
