@@ -375,7 +375,8 @@ double VMGTrace::ComputeVMG(double sog, double cog)
 }
 
 struct PlotColor PlotColorSchemes[] = {
-    {{*wxRED, *wxGREEN, *wxBLUE, wxColor(200, 180, 40)},
+    // light cyan: blue is too dark on black
+    {{*wxRED, *wxGREEN, wxColor(90, 220, 255), wxColor(200, 180, 40)},
      wxColor(128, 128, 128), *wxWHITE, *wxBLACK},
     
     {{*wxRED, *wxGREEN, *wxBLUE, wxColor(255, 196, 128)},
