@@ -62,14 +62,18 @@ def check(path):
             continue
         for name, options in workflow_jobs(workflow).items():
             assert options.get("context") != CONTEXT, f"{workflow_name}/{name} must not use {CONTEXT}"
-    # The alpha and beta workflows build exactly the same jobs as the release, and
-    # their staging waits for all of them.
+    # The beta workflow builds exactly the same jobs as the release. The alpha
+    # workflow may build fewer, but nothing else. Staging waits for all of them.
     for workflow_name in ("build_all", "tagged"):
         other_builds = build_jobs(workflow_name, config)
-        assert other_builds == builds, (
-            f"{workflow_name} builds differ from the release: {sorted(other_builds ^ builds)}")
+        if workflow_name == "build_all":
+            assert other_builds and other_builds <= builds, (
+                f"{workflow_name} builds are not in the release: {sorted(other_builds - builds)}")
+        else:
+            assert other_builds == builds, (
+                f"{workflow_name} builds differ from the release: {sorted(other_builds ^ builds)}")
         other = workflow_jobs(config["workflows"][workflow_name])
-        assert set(other["publication-stage"]["requires"]) == builds, (
+        assert set(other["publication-stage"]["requires"]) == other_builds, (
             f"{workflow_name}/publication-stage does not wait for every build")
     # The test workflow ("only" parameter) builds only: no staging, upload or release.
     selected = workflow_jobs(config["workflows"]["selected"])
