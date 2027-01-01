@@ -48,17 +48,6 @@ class PlotsDialogBase : public wxDialog
 
 	protected:
 		wxScrolledWindow* m_swPlots;
-		wxMenu* m_menu1;
-		wxMenuItem* m_mt1;
-		wxMenuItem* m_mt2;
-		wxMenuItem* m_mt3;
-		wxMenuItem* m_mt4;
-		wxMenuItem* m_mt5;
-		wxMenuItem* m_mt6;
-		wxMenuItem* m_mt7;
-		wxMenuItem* m_mt8;
-		wxMenuItem* m_mt9;
-		wxMenuItem* m_mt10;
 
 		// Virtual event handlers, override them in your derived class
 		virtual void OnClose( wxCloseEvent& event ) { event.Skip(); }
@@ -78,11 +67,6 @@ class PlotsDialogBase : public wxDialog
 		PlotsDialogBase( wxWindow* parent, wxWindowID id = wxID_ANY, const wxString& title = _("Plots"), const wxPoint& pos = wxDefaultPosition, const wxSize& size = wxDefaultSize, long style = wxCAPTION|wxDEFAULT_DIALOG_STYLE|wxRESIZE_BORDER|wxWANTS_CHARS|wxBORDER_SUNKEN );
 
 		~PlotsDialogBase();
-
-		void m_swPlotsOnContextMenu( wxMouseEvent &event )
-		{
-			m_swPlots->PopupMenu( m_menu1, event.GetPosition() );
-		}
 
 };
 
@@ -148,7 +132,7 @@ class PlotConfigurationDialogBase : public wxDialog
 		wxChoice* m_cPlotStyle;
 		wxCheckBox* m_cbShowTitleBar;
 
-		PlotConfigurationDialogBase( wxWindow* parent, wxWindowID id = wxID_ANY, const wxString& title = wxEmptyString, const wxPoint& pos = wxDefaultPosition, const wxSize& size = wxDefaultSize, long style = wxDEFAULT_DIALOG_STYLE );
+		PlotConfigurationDialogBase( wxWindow* parent, wxWindowID id = wxID_ANY, const wxString& title = _("Plots Configuration"), const wxPoint& pos = wxDefaultPosition, const wxSize& size = wxDefaultSize, long style = wxDEFAULT_DIALOG_STYLE|wxRESIZE_BORDER );
 
 		~PlotConfigurationDialogBase();
 
@@ -182,34 +166,8 @@ class PreferencesDialogBase : public wxDialog
 		wxSpinCtrl* m_sCoursePredictionLength;
 		wxSpinCtrl* m_sCoursePredictionSeconds;
 
-		PreferencesDialogBase( wxWindow* parent, wxWindowID id = wxID_ANY, const wxString& title = _("Plots Preferences"), const wxPoint& pos = wxDefaultPosition, const wxSize& size = wxDefaultSize, long style = wxCAPTION|wxDEFAULT_DIALOG_STYLE );
+		PreferencesDialogBase( wxWindow* parent, wxWindowID id = wxID_ANY, const wxString& title = _("Plots Preferences"), const wxPoint& pos = wxDefaultPosition, const wxSize& size = wxDefaultSize, long style = wxCAPTION|wxDEFAULT_DIALOG_STYLE|wxRESIZE_BORDER );
 
 		~PreferencesDialogBase();
 
 };
-
-///////////////////////////////////////////////////////////////////////////////
-/// Class AboutDialogBase
-///////////////////////////////////////////////////////////////////////////////
-class AboutDialogBase : public wxDialog
-{
-	private:
-
-	protected:
-		wxStaticText* m_staticText110;
-		wxButton* m_button2;
-		wxStdDialogButtonSizer* m_sdbSizer2;
-		wxButton* m_sdbSizer2OK;
-
-		// Virtual event handlers, override them in your derived class
-		virtual void OnAboutAuthor( wxCommandEvent& event ) { event.Skip(); }
-
-
-	public:
-
-		AboutDialogBase( wxWindow* parent, wxWindowID id = wxID_ANY, const wxString& title = _("About Plots"), const wxPoint& pos = wxDefaultPosition, const wxSize& size = wxDefaultSize, long style = wxDEFAULT_DIALOG_STYLE );
-
-		~AboutDialogBase();
-
-};
-

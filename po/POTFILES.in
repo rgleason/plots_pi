@@ -2,7 +2,8 @@ src/plots_pi.cpp
 src/PlotsDialog.cpp
 src/PreferencesDialog.cpp
 src/PlotConfigurationDialog.cpp
-src/AboutDialog.cpp
+src/TextDialog.cpp
+src/touch_controls.cpp
 src/History.cpp
 src/Plot.cpp
 src/PlotsUI.cpp
@@ -12,5 +13,5 @@ src/History.h
 src/PlotsDialog.h
 src/PlotConfigurationDialog.h
 src/PreferencesDialog.h
-src/AboutDialog.h
+src/TouchForm.h
 src/wx28compat.h

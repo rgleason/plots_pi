@@ -400,8 +400,10 @@ bool Plot::NewData(int TotalSeconds)
 
 void Plot::Paint(wxDC &dc, PlotSettings &settings)
 {
+#ifndef __OCPN__ANDROID__ // the window clips it there
     dc.DestroyClippingRegion(); // needed?
     dc.SetClippingRegion(settings.rect);
+#endif
 
     dc.SetTextForeground(settings.colors.TextColor);
 
@@ -418,6 +420,14 @@ void Plot::Paint(wxDC &dc, PlotSettings &settings)
     for(std::list<Trace*>::iterator it=traces.begin(); it != traces.end(); it++)
         if((*it)->Visible())
             (*it)->Bounds(min, max, settings, resolve);
+
+    // none of the traces has a value in this period
+    if(!(min <= max)) {
+        min = max = 0;
+        wxString text = _("No data");
+        dc.GetTextExtent(text, &textwidth, &textheight);
+        dc.DrawText(text, x+w/2-textwidth/2, y+h/3-textheight/2);
+    }
 
     // Draw Traces
     TraceSettings tracesettings;
@@ -450,9 +460,13 @@ void Plot::Paint(wxDC &dc, PlotSettings &settings)
             j += 3*textwidth/2;
         }
 
+#ifdef __OCPN__ANDROID__ // without dashes of its own
+    wxPen pen(settings.colors.GridColor, settings.lineWidth, wxPENSTYLE_DOT);
+#else
     wxPen pen(settings.colors.GridColor, settings.lineWidth, wxPENSTYLE_USER_DASH);
     wxDash dashes[2] = {1, 7};
     pen.SetDashes(2, dashes);
+#endif
     dc.SetTextForeground(settings.colors.GridColor);
     dc.SetBrush(settings.colors.BackgroundColor);
 

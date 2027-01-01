@@ -39,6 +39,8 @@
 #include "DpiCompat.h"
 #include "PreferencesDialog.h"
 #include "icons.h"
+#include "android_dialog.h"
+#include "plugin_window.h"
 
 #ifdef __OCPN__ANDROID__
 #include "pidc.h"
@@ -102,7 +104,6 @@ plots_pi::plots_pi(void *ppimgr)
       m_panelBitmap(HostBuiltPanelBitmap()),
 #endif
       m_parent_window(NULL),
-      m_PreferencesDialog(NULL),
       m_leftclick_tool_id(-1),
       m_historyLoaded(false)
 {
@@ -128,11 +129,6 @@ int plots_pi::Init(void)
 
     //    Get a pointer to the opencpn display canvas, to use as a parent for the POI Manager dialog
     m_parent_window = GetOCPNCanvasWindow();
-
-    m_PreferencesDialog = new PreferencesDialog(m_parent_window);
-    wxIcon icon;
-    icon.CopyFromBitmap(*_img_plots);
-    m_PreferencesDialog->SetIcon(icon);
 
     LoadConfig(); //    And load the configuration items
 
@@ -181,10 +177,13 @@ bool plots_pi::DeInit(void)
         delete dlg;
     }
 
-    delete m_PreferencesDialog;
-    m_PreferencesDialog = NULL;
+    DeleteNow(m_PreferencesDialog.get());
 
     RemovePlugInTool(m_leftclick_tool_id);
+
+#ifdef OWN_TITLE_ROW
+    android_dialog::ReleaseTouch(); // after the last window
+#endif
 
     return true;
 }
@@ -262,8 +261,10 @@ void plots_pi::SetColorScheme(PI_ColorScheme cs)
 {
     for(unsigned int i=0; i<m_PlotsDialogs.size(); i++) {
         PlotsDialog* dlg = m_PlotsDialogs[i];
-        DimeWindow(dlg);
+        dlg->SetColours();
     }
+    if(m_PreferencesDialog)
+        m_PreferencesDialog->SetColours();
 }
 
 void plots_pi::RearrangeWindow()
@@ -384,11 +385,11 @@ bool plots_pi::RenderGLOverlay(wxGLContext *pcontext, PlugIn_ViewPort *vp)
 
 void plots_pi::Render(wxDC *dc, PlugIn_ViewPort &vp)
 {
-    if(!m_PreferencesDialog || !m_PreferencesDialog->m_cbCoursePrediction->GetValue())
+    if(!m_preferences.coursePrediction)
         return;
 
-    int ticks = m_PreferencesDialog->m_sCoursePredictionSeconds->GetValue();
-    int length = m_PreferencesDialog->m_sCoursePredictionLength->GetValue();
+    int ticks = m_preferences.coursePredictionSeconds;
+    int length = m_preferences.coursePredictionLength;
 
     double lat0, lon0, lat1, lon1;
     double brg, dist, dlat, dlon;
@@ -398,7 +399,7 @@ void plots_pi::Render(wxDC *dc, PlugIn_ViewPort &vp)
     // can't even be loaded there if it refers to them, so it always draws the
     // plain line, using piDC.
 #ifndef __OCPN__ANDROID__
-    if(m_PreferencesDialog->m_cbCoursePredictionBlended->GetValue()) {
+    if(m_preferences.coursePredictionBlended) {
         if(dc)
             return;
 
@@ -506,7 +507,35 @@ void plots_pi::SetPluginMessage(wxString &message_id, wxString &message_body)
 
 void plots_pi::ShowPreferencesDialog( wxWindow* parent )
 {
-    m_PreferencesDialog->ShowModal();
+    if(!parent)
+        parent = GetOCPNCanvasWindow();
+    if(!parent)
+        return;
+    parent = wxGetTopLevelParent(parent);
+
+    // Not modal: OpenCPN can disable the plugin while the dialog is open
+    if(m_PreferencesDialog && m_PreferencesDialog->GetParent() != parent)
+        m_PreferencesDialog->Close(); // it would be behind this window
+    if(!m_PreferencesDialog) {
+        m_PreferencesDialog = new PreferencesDialog(parent, *this);
+        wxIcon icon;
+        icon.CopyFromBitmap(*_img_plots);
+        m_PreferencesDialog->SetIcon(icon);
+        m_PreferencesDialog->SetColours();
+    }
+    m_PreferencesDialog->Show();
+    m_PreferencesDialog->Raise();
+}
+
+void plots_pi::PreferencesClosed()
+{
+    PreferencesDialog *dialog = m_PreferencesDialog.get();
+    m_PreferencesDialog = NULL;
+    if(dialog) {
+        HideWindow(dialog);
+        dialog->Destroy();
+    }
+    SaveConfig();
     CreatePlots();
 }
 
@@ -519,12 +548,33 @@ bool plots_pi::LoadConfig(void)
 
     pConf->SetPath ( _T( "/Settings/Plots" ) );
 
+    PlotsPreferences &p = m_preferences;
+    pConf->Read(_T("PlotCount"), &p.plotCount, 1);
+    pConf->Read(_T("CoursePrediction"), &p.coursePrediction, false);
+    pConf->Read(_T("CoursePredictionBlended"), &p.coursePredictionBlended, false);
+    pConf->Read(_T("CoursePredictionLength"), &p.coursePredictionLength, 60);
+    pConf->Read(_T("CoursePredictionSeconds"), &p.coursePredictionSeconds, 10);
+    // what the preferences allow
+    p.plotCount = wxMax(0, wxMin(p.plotCount, 10));
+    p.coursePredictionLength = wxMax(60, p.coursePredictionLength);
+    p.coursePredictionSeconds = wxMax(1, wxMin(p.coursePredictionSeconds, 100));
+
     return true;
 }
 
 bool plots_pi::SaveConfig(void)
 {
     wxFileConfig *pConf = GetOCPNConfigObject();
+
+    if(!pConf)
+        return false;
+
+    pConf->SetPath ( _T( "/Settings/Plots" ) );
+    pConf->Write(_T("PlotCount"), m_preferences.plotCount);
+    pConf->Write(_T("CoursePrediction"), m_preferences.coursePrediction);
+    pConf->Write(_T("CoursePredictionBlended"), m_preferences.coursePredictionBlended);
+    pConf->Write(_T("CoursePredictionLength"), m_preferences.coursePredictionLength);
+    pConf->Write(_T("CoursePredictionSeconds"), m_preferences.coursePredictionSeconds);
 
     for(unsigned int i=0; i<m_PlotsDialogs.size(); i++) {
         PlotsDialog* dlg = m_PlotsDialogs[i];
@@ -686,8 +736,19 @@ void plots_pi::SetNMEASentence( wxString &sentence )
 
 void plots_pi::SetPositionFixEx(PlugIn_Position_Fix_Ex &pfix)
 {
-    static bool pds = false;
-    if(pfix.FixTime && pfix.nSats) {
+    bool valid = pfix.FixTime && pfix.nSats;
+#ifdef __OCPN__ANDROID__
+    // The number of satellites can be 0 there with a good position. Without a
+    // position OpenCPN gives no speed.
+    valid = pfix.FixTime && !std::isnan(pfix.Sog);
+    static bool logged = false;
+    if(pfix.FixTime && !logged) {
+        wxLogMessage("plots_pi: first position, %d satellites, speed %.1f",
+                     pfix.nSats, pfix.Sog);
+        logged = true;
+    }
+#endif
+    if(valid) {
 
         AddData(SOG, pfix.Sog);
         if(pfix.Sog > .35) // cog is very unreliable below this speed
@@ -748,7 +809,7 @@ void plots_pi::OnHistoryWriteTimer( wxTimerEvent & )
 void plots_pi::CreatePlots()
 {
     wxFileConfig *pConf = GetOCPNConfigObject();
-    for(int i=0; i<m_PreferencesDialog->m_sPlotCount->GetValue(); i++) {
+    for(int i=0; i<m_preferences.plotCount; i++) {
         if(i < (int)m_PlotsDialogs.size())
             continue;
         PlotsDialog *dlg = new PlotsDialog(m_parent_window, *this, i);
@@ -761,6 +822,10 @@ void plots_pi::CreatePlots()
         wxSize size = PlotsFromDIP(dlg, wxSize(400, 300));
         dlg->SetSize(pConf->Read ( _T ( "DialogW" ), (long)size.x ),
                      pConf->Read ( _T ( "DialogH" ), (long)size.y ));
+#ifdef OWN_TITLE_ROW
+        // the screen may have been turned since then
+        android_dialog::PlaceOnScreen(dlg, dlg->GetRect());
+#endif
 
         wxIcon icon;
         icon.CopyFromBitmap(*_img_plots);

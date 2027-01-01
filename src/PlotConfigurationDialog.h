@@ -24,9 +24,13 @@
  ***************************************************************************
  */
 
+#include <list>
+#include <memory>
+
 #include "PlotsUI.h"
 
 class PlotsDialog;
+class TouchForm;
 
 class PlotConfigurationDialog: public PlotConfigurationDialogBase
 {
@@ -45,11 +49,17 @@ public:
 
     static bool ShowTitleBar(int index);
 
+    void SaveConfig();
+    void SetColours();
+
     void OnFont( wxCommandEvent& event );
     wxFont m_font;
 
 private:
+    void MakeTouchForm();
+
     PlotsDialog &m_PlotsDialog;
+    std::unique_ptr<TouchForm> m_form;
     struct cbState {
        cbState(wxCheckBox *a, wxString n) : cb(a), name(n) { }
         wxCheckBox *cb;

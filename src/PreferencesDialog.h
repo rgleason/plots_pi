@@ -24,15 +24,25 @@
  ***************************************************************************
  */
 
+#include <memory>
+
 #include "PlotsUI.h"
 
 class plots_pi;
+class TouchForm;
 
 class PreferencesDialog : public PreferencesDialogBase
 {
 public:
-    PreferencesDialog(wxWindow* parent);
+    PreferencesDialog(wxWindow* parent, plots_pi &plugin);
     ~PreferencesDialog();
 
     void OnAbout( wxCommandEvent& event );
+    void SetColours();
+
+private:
+    void Apply();
+
+    plots_pi &m_plugin;
+    std::unique_ptr<TouchForm> m_form;
 };

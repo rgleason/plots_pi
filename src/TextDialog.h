@@ -5,7 +5,7 @@
  * Author:   Sean D'Epagnier
  *
  ***************************************************************************
- *   Copyright (C) 2015 by Sean D'Epagnier                                 *
+ *   Copyright (C) 2016 by Sean D'Epagnier                                 *
  *                                                                         *
  *   This program is free software; you can redistribute it and/or modify  *
  *   it under the terms of the GNU General Public License as published by  *
@@ -24,10 +24,17 @@
  ***************************************************************************
  */
 
-#include "plots_pi.h"
-#include "AboutDialog.h"
+#ifndef PLOTS_TEXT_DIALOG_H
+#define PLOTS_TEXT_DIALOG_H
 
-void AboutDialog::OnAboutAuthor( wxCommandEvent& event )
-{
-    wxLaunchDefaultBrowser(_T(ABOUT_AUTHOR_URL));
-}
+#include <wx/wx.h>
+
+// Shows a text above its parent, without blocking OpenCPN. The window can be
+// moved and resized on every system, and wraps the text to its width.
+void ShowTextDialog(wxWindow *parent, const wxString &title, const wxString &text,
+                    const wxString &link = wxEmptyString, // text of a button
+                    const wxString &url = wxEmptyString); // that it opens
+
+void ShowAboutDialog(wxWindow *parent);
+
+#endif

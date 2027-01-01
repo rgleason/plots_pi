@@ -27,58 +27,73 @@
 #include "plots_pi.h"
 #include "PreferencesDialog.h"
 #include "DpiCompat.h"
-#include "AboutDialog.h"
+#include "TextDialog.h"
+#include "TouchForm.h"
 
-PreferencesDialog::PreferencesDialog(wxWindow* parent)
-    : PreferencesDialogBase(parent)
-{
-    wxFileConfig *pConf = GetOCPNConfigObject();
-    pConf->SetPath ( _T ( "/Settings/Plots" ) );
-
-    if(!pConf)
-        return;
-
-    bool bvalue;
-    int ivalue;
-    pConf->Read(_T("PlotCount"), &ivalue, 1);
-    m_sPlotCount->SetValue(ivalue);
-    
-    pConf->Read(_T("CoursePrediction"), &bvalue, false);
-    m_cbCoursePrediction->SetValue(bvalue);
-
-    pConf->Read(_T("CoursePredictionBlended"), &bvalue, false);
-    m_cbCoursePredictionBlended->SetValue(bvalue);
-
-    pConf->Read(_T("CoursePredictionLength"), &ivalue, 10);
-    m_sCoursePredictionLength->SetValue(ivalue);
-
-    pConf->Read(_T("CoursePredictionSeconds"), &ivalue, 10);
-    m_sCoursePredictionSeconds->SetValue(ivalue);
-
-#ifdef __OCPN__ANDROID__ 
-    GetHandle()->setStyleSheet( qtStyleSheet);
+#ifndef OWN_TITLE_ROW
+class TouchForm {};
 #endif
+
+PreferencesDialog::PreferencesDialog(wxWindow* parent, plots_pi &plugin)
+    : PreferencesDialogBase(parent), m_plugin(plugin)
+{
+    const PlotsPreferences &p = m_plugin.m_preferences;
+    m_sPlotCount->SetValue(p.plotCount);
+    m_cbCoursePrediction->SetValue(p.coursePrediction);
+    m_cbCoursePredictionBlended->SetValue(p.coursePredictionBlended);
+    m_sCoursePredictionLength->SetValue(p.coursePredictionLength);
+    m_sCoursePredictionSeconds->SetValue(p.coursePredictionSeconds);
+
+#ifdef OWN_TITLE_ROW
+    m_form.reset(new TouchForm(this, [this]() { Apply(); }));
+    TouchForm &f = *m_form;
+    f.Row(f.Group(), _("Plot Count"), f.Number(m_sPlotCount));
+    // Blended is not there: it needs the OpenGL of a desktop
+    wxSizer *group = f.Group(_("Course Prediction Display (from ship on main chart)"));
+    f.Check(group, m_cbCoursePrediction, _("Enable"));
+    f.Row(group, _("Length"), f.Number(m_sCoursePredictionLength), _("minutes"));
+    f.Row(group, _("Using"), f.Number(m_sCoursePredictionSeconds), _("seconds"));
+    f.Finish(m_bAbout, m_sdbSizer1OK);
+#else
     PlotsApplyDialogFont(this);
+    CentreOnParent();
+    Bind(wxEVT_CHECKBOX, [this](wxCommandEvent &) { Apply(); });
+    Bind(wxEVT_SPINCTRL, [this](wxSpinEvent &) { Apply(); });
+#endif
+
+    // OK and the X do the same. Not modal: OpenCPN can disable the plugin while
+    // this is open.
+    Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { Close(); }, wxID_OK);
+    Bind(wxEVT_CLOSE_WINDOW, [this](wxCloseEvent &) {
+        Apply();
+        m_plugin.PreferencesClosed();
+    });
 }
 
 PreferencesDialog::~PreferencesDialog()
 {
-    wxFileConfig *pConf = GetOCPNConfigObject();
-
-    if(!pConf)
-        return;
-
-    pConf->SetPath ( _T ( "/Settings/Plots" ) );
-
-    pConf->Write(_T("PlotCount"), m_sPlotCount->GetValue());
-    pConf->Write(_T("CoursePrediction"), m_cbCoursePrediction->GetValue());
-    pConf->Write(_T("CoursePredictionBlended"), m_cbCoursePredictionBlended->GetValue());
-    pConf->Write(_T("CoursePredictionLength"), m_sCoursePredictionLength->GetValue());
-    pConf->Write(_T("CoursePredictionSeconds"), m_sCoursePredictionSeconds->GetValue());
 }
 
-void PreferencesDialog::OnAbout( wxCommandEvent& event )
+void PreferencesDialog::Apply()
 {
-    AboutDialog dlg(this);
-    dlg.ShowModal();
+    PlotsPreferences &p = m_plugin.m_preferences;
+    p.plotCount = m_sPlotCount->GetValue();
+    p.coursePrediction = m_cbCoursePrediction->GetValue();
+    p.coursePredictionBlended = m_cbCoursePredictionBlended->GetValue();
+    p.coursePredictionLength = m_sCoursePredictionLength->GetValue();
+    p.coursePredictionSeconds = m_sCoursePredictionSeconds->GetValue();
+}
+
+void PreferencesDialog::SetColours()
+{
+#ifdef OWN_TITLE_ROW
+    m_form->SetColours();
+#else
+    DimeWindow(this);
+#endif
+}
+
+void PreferencesDialog::OnAbout( wxCommandEvent& )
+{
+    ShowAboutDialog(this);
 }

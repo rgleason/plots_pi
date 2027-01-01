@@ -99,6 +99,7 @@ inline double round(double n) { return n < 0.0 ? ceil(n - 0.5) : floor(n + 0.5);
 #endif
 
 #include <nmea0183.h>
+#include <wx/weakref.h>
 
 #include "History.h"
 
@@ -112,6 +113,13 @@ double heading_resolve(double degrees, double ref=0);
 
 class PlotsDialog;
 class PreferencesDialog;
+
+struct PlotsPreferences
+{
+    int plotCount;
+    bool coursePrediction, coursePredictionBlended;
+    int coursePredictionLength, coursePredictionSeconds;
+};
 
 class plots_pi : public wxEvtHandler, public opencpn_plugin_118
 {
@@ -154,7 +162,9 @@ public:
       wxWindow         *m_parent_window;
 
       std::vector<PlotsDialog*> m_PlotsDialogs;
-      PreferencesDialog *m_PreferencesDialog;
+      PlotsPreferences m_preferences;
+      wxWeakRef<PreferencesDialog> m_PreferencesDialog; // only while it is open
+      void PreferencesClosed();
 
       int m_leftclick_tool_id;
 private:

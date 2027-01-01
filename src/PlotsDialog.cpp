@@ -32,7 +32,16 @@
 #include "DpiCompat.h"
 
 #include "Plot.h"
+#include "plugin_window.h"
 
+static const struct { int minutes; const char *name; } periods[] = {
+    {5, wxTRANSLATE("5 m")}, {20, wxTRANSLATE("20 m")}, {60, wxTRANSLATE("1 h")},
+    {4*60, wxTRANSLATE("4 h")}, {8*60, wxTRANSLATE("8 h")}, {24*60, wxTRANSLATE("24 h")},
+    {3*24*60, wxTRANSLATE("3 d")}, {10*24*60, wxTRANSLATE("10 d")},
+    {30*24*60, wxTRANSLATE("30 d")}, {60*24*60, wxTRANSLATE("60 d")}};
+static const int PERIODS = sizeof periods / sizeof *periods;
+
+enum { ID_PREFERENCES = wxID_HIGHEST + 4200, ID_CONFIGURATION, ID_PERIOD };
 
 PlotsDialog::PlotsDialog(wxWindow* parent, plots_pi &plugin, int index)
     : PlotsDialogBase( parent, wxID_ANY, _("Plots"), wxDefaultPosition, wxDefaultSize,
@@ -40,21 +49,36 @@ PlotsDialog::PlotsDialog(wxWindow* parent, plots_pi &plugin, int index)
                            |wxRESIZE_BORDER|wxSUNKEN_BORDER|wxWANTS_CHARS),
       initialized(false),
       m_plots_pi(plugin),
-      m_configuration(parent, *this, index),
-      m_frameDrag(DRAG_NONE),
-      m_frameDragWindow(NULL),
-      m_frameHeader(NULL), m_frameTitle(NULL), m_frameGrip(NULL),
+      m_canvas(m_swPlots),
+#ifdef OWN_TITLE_ROW
+      m_header(NULL), m_page(NULL),
+#endif
+      m_configuration(*new PlotConfigurationDialog(parent, *this, index)),
+      m_period(0),
       m_lastTimerTotalSeconds(0)
 {
-#ifdef __OCPN__ANDROID__
+#ifdef OWN_TITLE_ROW
     AddOwnFrame();
-#endif
-
-#ifndef __OCPN__ANDROID__
+#else
     // OnPaint draws the whole window in one step, so to avoid flicker
-    // it must not be erased first. Not on Android: see OnPaint.
+    // it must not be erased first.
     m_swPlots->SetBackgroundStyle(wxBG_STYLE_PAINT);
 #endif
+
+    Bind(wxEVT_MENU, [this](wxCommandEvent &event) {
+        switch(event.GetId()) {
+        // later, when the menu is gone
+        case ID_PREFERENCES:
+            CallAfter([this]() { m_plots_pi.ShowPreferencesDialog(NULL); });
+            break;
+        case ID_CONFIGURATION:
+            CallAfter([this]() { OnConfiguration(); });
+            break;
+        default:
+            m_period = event.GetId() - ID_PERIOD;
+            RefreshPlots();
+        }
+    }, ID_PREFERENCES, ID_PERIOD + PERIODS - 1);
 
     m_tRefreshTimer.Connect(wxEVT_TIMER, wxTimerEventHandler
                             ( PlotsDialog::OnRefreshTimer ), NULL, this);
@@ -120,73 +144,47 @@ PlotsDialog::PlotsDialog(wxWindow* parent, plots_pi &plugin, int index)
     });
 #endif
 
-#ifdef __OCPN__ANDROID__ 
-    GetHandle()->setAttribute(Qt::WA_AcceptTouchEvents);
-    GetHandle()->grabGesture(Qt::PanGesture);
-    GetHandle()->setStyleSheet( qtStyleSheet);
-
-    m_swPlots->GetHandle()->setAttribute(Qt::WA_AcceptTouchEvents);
-    m_swPlots->GetHandle()->grabGesture(Qt::PinchGesture);
-    m_swPlots->GetHandle()->grabGesture(Qt::PanGesture);
-    
-    m_swPlots->Connect( wxEVT_QT_PANGESTURE,
-             (wxObjectEventFunction) (wxEventFunction) &PlotsDialog::OnEvtPanGesture, NULL, this );
-    m_tDownTimer.Connect(wxEVT_TIMER, wxTimerEventHandler
-                            ( PlotsDialog::OnDownTimer ), NULL, this);
-#endif
 }
 
 PlotsDialog::~PlotsDialog()
 {
+    m_tRefreshTimer.Stop();
+    m_configuration.SaveConfig();
+    DeleteNow(&m_configuration);
     for(std::list<Plot*>::iterator it=m_plots.begin(); it != m_plots.end(); it++)
         delete *it;
 }
 
+// What a right click opens, and on Android the button in the header bar
+void PlotsDialog::ShowMenu()
+{
+    wxMenu menu;
+    auto add = [&menu](int id, const wxString &text, wxItemKind kind) {
+        wxMenuItem *item = new wxMenuItem(&menu, id, text, wxEmptyString, kind);
 #ifdef __OCPN__ANDROID__
-#include "qdebug.h"
-
-void PlotsDialog::OnEvtPanGesture( wxQT_PanGestureEvent &event)
-{
-    switch(event.GetState()){
-        case GestureStarted:
-            m_startPos = GetPosition();
-            m_startMouse = event.GetCursorPos(); //g_mouse_pos_screen;
-            break;
-        default:
-        {
-            wxPoint pos = event.GetCursorPos();
-            // a finger never holds perfectly still: only a real drag moves
-            // the dialog and cancels the long press that opens the menu
-            wxPoint d = pos - m_startMouse;
-            int slop = PlotsFromDIP(this, 12);
-            if(m_tDownTimer.IsRunning() && d.x*d.x + d.y*d.y < slop*slop)
-                break;
-            int x = wxMax(0, pos.x + m_startPos.x - m_startMouse.x);
-            int y = wxMax(0, pos.y + m_startPos.y - m_startMouse.y);
-            int xmax = ::wxGetDisplaySize().x - GetSize().x;
-            x = wxMin(x, xmax);
-            int ymax = ::wxGetDisplaySize().y - GetSize().y;          // Some fluff at the bottom
-            y = wxMin(y, ymax);
-            
-            Move(x, y);
-            m_tDownTimer.Stop();
-        } break;
-    }
-    
-}
+        // menus have the small system font there
+        const wxFont *font = GetOCPNScaledFont_PlugIn(_T("Menu"), 0);
+        if(font && font->IsOk())
+            item->SetFont(*font);
 #endif
-
-void PlotsDialog::OnLeftDown( wxMouseEvent& event )
-{
-    m_tDownTimer.Start(1200, true);
-    m_downPos = event.GetPosition();
+        menu.Append(item);
+        return item;
+    };
+    add(ID_PREFERENCES, _("Preferences"), wxITEM_NORMAL);
+    add(ID_CONFIGURATION, _("Configuration"), wxITEM_NORMAL);
+    menu.AppendSeparator();
+    for(int i = 0; i < PERIODS; i++) {
+#ifdef OWN_TITLE_ROW
+        wxItemKind kind = wxITEM_CHECK;
+#else
+        wxItemKind kind = wxITEM_RADIO;
+#endif
+        wxMenuItem *item = add(ID_PERIOD + i, wxGetTranslation(periods[i].name), kind);
+        if(i == m_period)
+            item->Check(true);
+    }
+    PopupMenu(&menu);
 }
-
-void PlotsDialog::OnLeftUp( wxMouseEvent& event )
-{
-    m_tDownTimer.Stop();
-}
-
 
 void PlotsDialog::Relay( wxKeyEvent& event )
 {
@@ -195,7 +193,7 @@ void PlotsDialog::Relay( wxKeyEvent& event )
 
 void PlotsDialog::OnDoubleClick( wxMouseEvent& event )
 {
-    m_configuration.Show();
+    OnConfiguration();
 }
 
 void PlotsDialog::OnPaint( wxPaintEvent& event )
@@ -204,11 +202,8 @@ void PlotsDialog::OnPaint( wxPaintEvent& event )
     if(!window)
         return;
 
-#ifdef __OCPN__ANDROID__
-    // wxQt on Android shows nothing of a buffered paint or of a window with
-    // wxBG_STYLE_PAINT: the plots stayed empty (Sean D'Epagnier found the
-    // same in 2018, 1de30e0). Paint directly and let Qt fill the background.
-    wxPaintDC dc( window );
+#ifdef OWN_TITLE_ROW
+    wxPaintDC dc( window ); // Qt buffers it
 #else
     wxAutoBufferedPaintDC dc( window );
 #endif
@@ -222,12 +217,20 @@ void PlotsDialog::OnPaint( wxPaintEvent& event )
     settings.lineWidth = wxMax(1, PlotsFromDIP(window, 1));
     settings.traceLabelOffset = PlotsFromDIP(window, 40);
 
+    const wxSize size = window->GetClientSize();
+    dc.SetPen(*wxTRANSPARENT_PEN);
+    dc.SetBrush(wxBrush(settings.colors.BackgroundColor));
+    dc.DrawRectangle(0, 0, size.x, size.y);
+    dc.SetBrush(*wxTRANSPARENT_BRUSH);
+    dc.SetBackgroundMode(wxBRUSHSTYLE_TRANSPARENT);
+    dc.SetTextForeground(settings.colors.TextColor);
 #ifdef __OCPN__ANDROID__
-    if(window->GetBackgroundColour() != settings.colors.BackgroundColor)
-        window->SetBackgroundColour(settings.colors.BackgroundColor);
+    static bool logged = false; // to see in the log that it does draw
+    if(!logged)
+        wxLogMessage("plots_pi: drawing %d plots, %d x %d, font %d points", PlotCount(),
+                     size.x, size.y, m_configuration.PlotFont(window).GetPointSize());
+    logged = true;
 #endif
-    dc.SetBackground(wxBrush(settings.colors.BackgroundColor));
-    dc.Clear();
 
     if(PlotCount() == 0) {
         dc.DrawText(_("No Plots Enabled"), 0, 0);
@@ -235,7 +238,7 @@ void PlotsDialog::OnPaint( wxPaintEvent& event )
     }
 
     int PlotHeight = wxMax(m_configuration.PlotMinHeight(window),
-                           window->GetSize().y / PlotCount());
+                           size.y / PlotCount());
 
     int plotcount = 0;
     for(std::list<Plot*>::iterator it=m_plots.begin(); it != m_plots.end(); it++) {
@@ -243,7 +246,7 @@ void PlotsDialog::OnPaint( wxPaintEvent& event )
             continue;
 
         settings.rect = wxRect(0, plotcount++ * PlotHeight,
-                               window->GetSize().x, PlotHeight);
+                               size.x, PlotHeight);
         (*it)->Paint(dc, settings);
     }
 
@@ -271,7 +274,7 @@ void PlotsDialog::OnPaint( wxPaintEvent& event )
     period = wxString::Format(_T("%d "), t) + period;
     int w, h;
     dc.GetTextExtent(period, &w, &h);
-    dc.DrawText(period, window->GetSize().x - w, window->GetSize().y - h);
+    dc.DrawText(period, size.x - w, size.y - h);
 }
 
 void PlotsDialog::SetupPlot()
@@ -280,8 +283,12 @@ void PlotsDialog::SetupPlot()
         return;
             
     int count = wxMax(PlotCount(), 1); // even with no plots, make size of one plot
-    int minh = m_configuration.PlotMinHeight(m_swPlots) * count;
+    int minh = m_configuration.PlotMinHeight(m_canvas) * count;
 
+#ifdef OWN_TITLE_ROW
+    m_canvas->SetMinSize(wxSize(10, minh));
+    m_page->FitContents();
+#else
     int w, h;
     m_swPlots->GetSize(&w, &h);
     m_swPlots->SetMinSize(wxSize(10, minh));
@@ -292,13 +299,23 @@ void PlotsDialog::SetupPlot()
         SetSize(s.x+1, s.y);
         SetSize(s.x, s.y);
     }
+#endif
 
     SetTransparent(255 - 255*m_configuration.m_sPlotTransparency->GetValue()/100);
 }
 
-void PlotsDialog::OnConfiguration( wxCommandEvent& event )
+void PlotsDialog::PlotsChanged()
+{
+    if(!initialized)
+        return;
+    SetupPlot();
+    RefreshPlots();
+}
+
+void PlotsDialog::OnConfiguration()
 {
     m_configuration.Show();
+    m_configuration.Raise();
 }
 
 void PlotsDialog::OnClose( wxCloseEvent& )
@@ -307,225 +324,71 @@ void PlotsDialog::OnClose( wxCloseEvent& )
     m_plots_pi.UpdateToolbarState();
 }
 
-PlotsFrameGrip::PlotsFrameGrip(wxWindow *parent, int size)
-    : wxWindow(parent, wxID_ANY, wxDefaultPosition, wxSize(size, size))
+void PlotsDialog::SetColours()
 {
-    SetMinSize(wxSize(size, size));
-    SetCursor(wxCursor(wxCURSOR_SIZENWSE));
-    Bind(wxEVT_PAINT, &PlotsFrameGrip::OnPaint, this);
+#ifdef OWN_TITLE_ROW
+    m_header->SetColours();
+    Refresh();
+#else
+    DimeWindow(this);
+#endif
+    m_configuration.SetColours();
 }
 
-void PlotsFrameGrip::OnPaint(wxPaintEvent &)
-{
-    wxPaintDC dc(this);
-    wxSize s = GetClientSize();
-    int n = wxMin(s.x, s.y);
-    int width = wxMax(1, n / 12);
-    dc.SetPen(wxPen(wxSystemSettings::GetColour(wxSYS_COLOUR_BTNSHADOW), width));
-    // three diagonal lines in the corner
-    for(int i = 1; i <= 3; i++) {
-        int d = n * i / 4;
-        dc.DrawLine(s.x - d, s.y - 1, s.x - 1, s.y - d);
-    }
-}
-
-// Put a title bar with a close button above the plots, and a resize grip
-// below them.
+#ifdef OWN_TITLE_ROW
+// Android draws no title bar or border: a header bar to move the window, with a
+// menu and an X, and a corner to resize it.
 void PlotsDialog::AddOwnFrame()
 {
-    wxFlexGridSizer *sizer = dynamic_cast<wxFlexGridSizer*>(GetSizer());
-    if(!sizer)
-        return;
+    using namespace android_dialog;
 
-    wxFont font = GetOCPNGUIScaledFont_PlugIn(_("Dialog"));
-    if(!font.IsOk())
-        font = GetFont();
+    // The plots go on a plain panel, as in other plugins that draw well on
+    // Android: in a wxScrolledWindow inside another one they stayed empty.
+    m_scrollWindow->Hide();
+    m_page = new ScrolledPage(this);
+    wxPanel *canvas = new wxPanel(m_page->Contents(), wxID_ANY);
+    canvas->SetBackgroundStyle(wxBG_STYLE_CUSTOM);
+    canvas->Bind(wxEVT_ERASE_BACKGROUND, [](wxEraseEvent&) {});
+    canvas->Bind(wxEVT_PAINT, &PlotsDialog::OnPaint, this);
+    IgnorePan(canvas);
+    m_page->DragToScroll(canvas);
+    wxBoxSizer *contents = new wxBoxSizer(wxVERTICAL);
+    contents->Add(canvas, 1, wxEXPAND);
+    m_page->Contents()->SetSizer(contents);
+    m_canvas = canvas;
 
-    wxPanel *header = new wxPanel(this, wxID_ANY);
-    header->SetBackgroundColour(wxSystemSettings::GetColour(wxSYS_COLOUR_BTNSHADOW));
-    wxBoxSizer *headerSizer = new wxBoxSizer(wxHORIZONTAL);
+    IgnorePan(this);
+    Frame frame;
+    frame.rect = [this]() { return GetRect(); };
+    frame.move = [this](const wxPoint &pos) { Move(pos); };
+    frame.resize = [this](wxSize size) {
+        size.IncTo(wxSize(12*LineHeight(), 6*LineHeight()));
+        SetSize(size);
+        Layout();
+    };
+    frame.close = [this]() { Close(); };
+    frame.changed = [this]() { PlotsChanged(); };
+    frame.menu = [this]() { ShowMenu(); };
+    m_header = new TitleRow(this, GetTitle(), frame);
 
-    wxFont titleFont = font;
-    titleFont.SetWeight(wxFONTWEIGHT_BOLD);
-    wxStaticText *title = new wxStaticText(header, wxID_ANY, GetTitle());
-    title->SetFont(titleFont);
-    title->SetForegroundColour(wxSystemSettings::GetColour(wxSYS_COLOUR_BTNHIGHLIGHT));
-    headerSizer->Add(title, 1, wxALIGN_CENTER_VERTICAL | wxLEFT | wxRIGHT,
-                     PlotsFromDIP(this, 8));
-
-    // the menu of times and Configuration that a right click opens on a
-    // desktop; a long press on the plots opens it as well
-    wxButton *menu = new wxButton(header, wxID_ANY, _T("..."), wxDefaultPosition,
-                                  wxDefaultSize, wxBU_EXACTFIT);
-    menu->SetFont(titleFont);
-    menu->SetMinSize(PlotsFromDIP(this, wxSize(40, 32)));
-    headerSizer->Add(menu, 0, wxALIGN_CENTER_VERTICAL | wxALL, PlotsFromDIP(this, 2));
-    menu->Bind(wxEVT_BUTTON, [this, menu](wxCommandEvent &) {
-        menu->PopupMenu(m_menu1, 0, menu->GetSize().y);
-    });
-
-    // big enough to touch
-    wxButton *close = new wxButton(header, wxID_ANY, _T("X"), wxDefaultPosition,
-                                   wxDefaultSize, wxBU_EXACTFIT);
-    close->SetFont(titleFont);
-    close->SetMinSize(PlotsFromDIP(this, wxSize(40, 32)));
-    headerSizer->Add(close, 0, wxALIGN_CENTER_VERTICAL | wxALL, PlotsFromDIP(this, 2));
-    header->SetSizer(headerSizer);
-
-    m_frameGrip = new PlotsFrameGrip(this, PlotsFromDIP(this, 24));
-    wxBoxSizer *footerSizer = new wxBoxSizer(wxHORIZONTAL);
-    footerSizer->AddStretchSpacer();
-    footerSizer->Add(m_frameGrip, 0, wxALIGN_BOTTOM);
-
-    // the sizer was made for two rows with the plots in the first
-    sizer->SetRows(0);
-    sizer->RemoveGrowableRow(0);
-    sizer->Insert(0, header, 0, wxEXPAND);
-    sizer->Add(footerSizer, 0, wxEXPAND);
-    sizer->AddGrowableRow(1);
-
-    m_frameHeader = header;
-    m_frameTitle = title;
-
-    close->Bind(wxEVT_BUTTON, &PlotsDialog::OnFrameClose, this);
-    wxWindow *dragged[] = {m_frameHeader, m_frameTitle, m_frameGrip};
-    for(unsigned int i = 0; i < sizeof dragged / sizeof *dragged; i++) {
-#ifdef __OCPN__ANDROID__
-        // The pan gesture that already moves the dialog from the plots.
-        // Qt's own touch events would need qevent.h, which the Qt of the
-        // Android build environment cannot compile (math3d is missing).
-        dragged[i]->GetHandle()->setAttribute(Qt::WA_AcceptTouchEvents);
-        dragged[i]->GetHandle()->grabGesture(Qt::PanGesture);
-        // one handler each: the event object of a gesture is not reliably
-        // the window it was grabbed on, and the grip moved the dialog
-        dragged[i]->Connect(wxEVT_QT_PANGESTURE,
-                            (wxObjectEventFunction)(wxEventFunction)
-                            (dragged[i] == m_frameGrip
-                             ? &PlotsDialog::OnGripPanGesture
-                             : &PlotsDialog::OnFramePanGesture), NULL, this);
-#else
-        dragged[i]->Bind(wxEVT_LEFT_DOWN, &PlotsDialog::OnFrameDragStart, this);
-        dragged[i]->Bind(wxEVT_MOTION, &PlotsDialog::OnFrameDragMotion, this);
-        dragged[i]->Bind(wxEVT_LEFT_UP, &PlotsDialog::OnFrameDragEnd, this);
-        dragged[i]->Bind(wxEVT_MOUSE_CAPTURE_LOST, &PlotsDialog::OnFrameCaptureLost, this);
-#endif
-    }
-
-    Layout();
-}
-
-void PlotsDialog::FrameDragBegin( bool resize, const wxPoint& screen )
-{
-    m_frameDrag = resize ? DRAG_SIZE : DRAG_MOVE;
-    m_frameDragStart = screen;
-    m_frameDragPosition = GetPosition();
-    m_frameDragSize = GetSize();
-}
-
-void PlotsDialog::FrameDragTo( const wxPoint& screen )
-{
-    if(m_frameDrag == DRAG_NONE)
-        return;
-
-    wxPoint d = screen - m_frameDragStart;
-    wxSize display = ::wxGetDisplaySize();
-
-    if(m_frameDrag == DRAG_MOVE) {
-        // keep it on the screen
-        int x = m_frameDragPosition.x + d.x, y = m_frameDragPosition.y + d.y;
-        x = wxMax(0, wxMin(x, display.x - GetSize().x));
-        y = wxMax(0, wxMin(y, display.y - GetSize().y));
-        Move(x, y);
-    } else {
-        wxSize min = PlotsFromDIP(this, wxSize(150, 100));
-        wxPoint p = GetPosition();
-        int w = wxMax(min.x, wxMin(m_frameDragSize.x + d.x, display.x - p.x));
-        int h = wxMax(min.y, wxMin(m_frameDragSize.y + d.y, display.y - p.y));
-        SetSize(w, h);
-    }
-}
-
-void PlotsDialog::FrameDragEnd()
-{
-    bool resized = m_frameDrag == DRAG_SIZE;
-    m_frameDrag = DRAG_NONE;
-    if(resized)
-        SetupPlot();
-}
-
-#ifdef __OCPN__ANDROID__
-void PlotsDialog::OnFramePanGesture( wxQT_PanGestureEvent& event )
-{
-    FramePanGesture(event, false);
-}
-
-void PlotsDialog::OnGripPanGesture( wxQT_PanGestureEvent& event )
-{
-    FramePanGesture(event, true);
-}
-
-void PlotsDialog::FramePanGesture( wxQT_PanGestureEvent& event, bool resize )
-{
-    switch(event.GetState()) {
-    case GestureStarted:
-        FrameDragBegin(resize, event.GetCursorPos());
-        break;
-    case GestureUpdated:
-        FrameDragTo(event.GetCursorPos());
-        break;
-    default: // finished or canceled
-        FrameDragTo(event.GetCursorPos());
-        FrameDragEnd();
-        break;
-    }
+    SetSizer(NULL, true);
+    wxBoxSizer *outer = new wxBoxSizer(wxVERTICAL);
+    outer->Add(m_header, 0, wxEXPAND);
+    outer->Add(m_page, 1, wxEXPAND);
+    outer->Add(NewResizeGrip(this, frame), 0, wxALIGN_RIGHT);
+    SetSizer(outer);
+    SetMinSize(wxDefaultSize);
+    StyleControls(this);
+    m_header->SetColours();
 }
 #endif
-
-void PlotsDialog::OnFrameDragStart( wxMouseEvent& event )
-{
-    wxWindow *window = dynamic_cast<wxWindow*>(event.GetEventObject());
-    if(!window || m_frameDrag != DRAG_NONE)
-        return;
-
-    // in screen coordinates, as the window moves with the drag
-    FrameDragBegin(window == m_frameGrip, window->ClientToScreen(event.GetPosition()));
-    m_frameDragWindow = window;
-    window->CaptureMouse();
-}
-
-void PlotsDialog::OnFrameDragMotion( wxMouseEvent& event )
-{
-    if(event.GetEventObject() == m_frameDragWindow)
-        FrameDragTo(m_frameDragWindow->ClientToScreen(event.GetPosition()));
-}
-
-void PlotsDialog::OnFrameDragEnd( wxMouseEvent& )
-{
-    if(m_frameDragWindow && m_frameDragWindow->HasCapture())
-        m_frameDragWindow->ReleaseMouse();
-    m_frameDragWindow = NULL;
-    FrameDragEnd();
-}
-
-void PlotsDialog::OnFrameCaptureLost( wxMouseCaptureLostEvent& )
-{
-    m_frameDragWindow = NULL;
-    FrameDragEnd();
-}
-
-void PlotsDialog::OnFrameClose( wxCommandEvent& )
-{
-    Close();
-}
 
 void PlotsDialog::RefreshPlots()
 {
-#ifdef __OCPN__ANDROID__
-    // as in the plugin's earlier Android builds: on wxQt refreshing only
-    // the scrolled plots window may not repaint it
-    Refresh();
+#ifdef OWN_TITLE_ROW
+    android_dialog::RepaintNow(m_canvas);
 #else
-    m_swPlots->Refresh(false);
+    m_canvas->Refresh(false);
 #endif
 }
 
@@ -555,13 +418,5 @@ int PlotsDialog::PlotCount()
 
 int PlotsDialog::TotalSeconds()
 {
-    const int h = 60, d = 24*h;
-    const int cts[] = {5, 20, h, 4*h, 8*h, d, 3*d, 10*d, 30*d, 60*d};
-    wxMenuItem *items[] = {m_mt1, m_mt2, m_mt3, m_mt4, m_mt5, m_mt6, m_mt7, m_mt8, m_mt9, m_mt10};
-
-    for(unsigned int i=0; i<sizeof cts / sizeof *cts; i++)
-        if(items[i]->IsChecked())
-            return 60*cts[i];
-
-    return 60;
+    return 60*periods[m_period].minutes;
 }

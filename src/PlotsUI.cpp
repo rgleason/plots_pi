@@ -31,46 +31,7 @@ PlotsDialogBase::PlotsDialogBase( wxWindow* parent, wxWindowID id, const wxStrin
 
 	m_swPlots = new wxScrolledWindow( m_scrollWindow, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxHSCROLL|wxVSCROLL );
 	m_swPlots->SetScrollRate( 5, 5 );
-	m_menu1 = new wxMenu();
-	m_mt1 = new wxMenuItem( m_menu1, wxID_ANY, wxString( _("5 m") ) , wxEmptyString, wxITEM_RADIO );
-	m_menu1->Append( m_mt1 );
-	m_mt1->Check( true );
-
-	m_mt2 = new wxMenuItem( m_menu1, wxID_ANY, wxString( _("20 m") ) , wxEmptyString, wxITEM_RADIO );
-	m_menu1->Append( m_mt2 );
-
-	m_mt3 = new wxMenuItem( m_menu1, wxID_ANY, wxString( _("1 h") ) , wxEmptyString, wxITEM_RADIO );
-	m_menu1->Append( m_mt3 );
-
-	m_mt4 = new wxMenuItem( m_menu1, wxID_ANY, wxString( _("4 h") ) , wxEmptyString, wxITEM_RADIO );
-	m_menu1->Append( m_mt4 );
-
-	m_mt5 = new wxMenuItem( m_menu1, wxID_ANY, wxString( _("8 h") ) , wxEmptyString, wxITEM_RADIO );
-	m_menu1->Append( m_mt5 );
-
-	m_mt6 = new wxMenuItem( m_menu1, wxID_ANY, wxString( _("24 h") ) , wxEmptyString, wxITEM_RADIO );
-	m_menu1->Append( m_mt6 );
-
-	m_mt7 = new wxMenuItem( m_menu1, wxID_ANY, wxString( _("3 d") ) , wxEmptyString, wxITEM_RADIO );
-	m_menu1->Append( m_mt7 );
-
-	m_mt8 = new wxMenuItem( m_menu1, wxID_ANY, wxString( _("10 d") ) , wxEmptyString, wxITEM_RADIO );
-	m_menu1->Append( m_mt8 );
-
-	m_mt9 = new wxMenuItem( m_menu1, wxID_ANY, wxString( _("30 d") ) , wxEmptyString, wxITEM_RADIO );
-	m_menu1->Append( m_mt9 );
-
-	m_mt10 = new wxMenuItem( m_menu1, wxID_ANY, wxString( _("60 d") ) , wxEmptyString, wxITEM_RADIO );
-	m_menu1->Append( m_mt10 );
-
-	m_menu1->AppendSeparator();
-
-	wxMenuItem* m_mConfiguration;
-	m_mConfiguration = new wxMenuItem( m_menu1, wxID_ANY, wxString( _("Configuration") ) , wxEmptyString, wxITEM_NORMAL );
-	m_menu1->Append( m_mConfiguration );
-
-	m_swPlots->Connect( wxEVT_RIGHT_DOWN, wxMouseEventHandler( PlotsDialogBase::m_swPlotsOnContextMenu ), NULL, this );
-
+	// edited by hand: the menu is in PlotsDialog::ShowMenu
 	fgSizer10->Add( m_swPlots, 1, wxEXPAND | wxALL, 5 );
 
 
@@ -97,7 +58,6 @@ PlotsDialogBase::PlotsDialogBase( wxWindow* parent, wxWindowID id, const wxStrin
 	m_swPlots->Connect( wxEVT_LEFT_UP, wxMouseEventHandler( PlotsDialogBase::OnLeftUp ), NULL, this );
 	m_swPlots->Connect( wxEVT_PAINT, wxPaintEventHandler( PlotsDialogBase::OnPaint ), NULL, this );
 	m_swPlots->Connect( wxEVT_RIGHT_DOWN, wxMouseEventHandler( PlotsDialogBase::OnRightDown ), NULL, this );
-	m_menu1->Bind(wxEVT_COMMAND_MENU_SELECTED, wxCommandEventHandler( PlotsDialogBase::OnConfiguration ), this, m_mConfiguration->GetId());
 }
 
 PlotsDialogBase::~PlotsDialogBase()
@@ -114,7 +74,6 @@ PlotsDialogBase::~PlotsDialogBase()
 	m_swPlots->Disconnect( wxEVT_PAINT, wxPaintEventHandler( PlotsDialogBase::OnPaint ), NULL, this );
 	m_swPlots->Disconnect( wxEVT_RIGHT_DOWN, wxMouseEventHandler( PlotsDialogBase::OnRightDown ), NULL, this );
 
-	delete m_menu1;
 }
 
 PlotConfigurationDialogBase::PlotConfigurationDialogBase( wxWindow* parent, wxWindowID id, const wxString& title, const wxPoint& pos, const wxSize& size, long style ) : wxDialog( parent, id, title, pos, size, style )
@@ -123,6 +82,8 @@ PlotConfigurationDialogBase::PlotConfigurationDialogBase( wxWindow* parent, wxWi
 
 	wxFlexGridSizer* fgSizer111;
 	fgSizer111 = new wxFlexGridSizer( 0, 1, 0, 0 );
+	fgSizer111->AddGrowableCol( 0 );
+	fgSizer111->AddGrowableRow( 0 );
 	fgSizer111->SetFlexibleDirection( wxBOTH );
 	fgSizer111->SetNonFlexibleGrowMode( wxFLEX_GROWMODE_SPECIFIED );
 
@@ -162,7 +123,7 @@ PlotConfigurationDialogBase::PlotConfigurationDialogBase( wxWindow* parent, wxWi
 	m_cbPDS60 = new wxCheckBox( m_panel1, wxID_ANY, _("PDS 60"), wxDefaultPosition, wxDefaultSize, 0 );
 	fgSizer191->Add( m_cbPDS60, 0, wxALL, 5 );
 
-	m_button5 = new wxButton( m_panel1, wxID_ANY, _("?"), wxDefaultPosition, wxSize( 20,-1 ), 0 );
+	m_button5 = new wxButton( m_panel1, wxID_ANY, _("PDS?"), wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT );
 	fgSizer191->Add( m_button5, 0, wxALL, 5 );
 
 
@@ -404,6 +365,8 @@ PreferencesDialogBase::PreferencesDialogBase( wxWindow* parent, wxWindowID id, c
 
 	wxFlexGridSizer* fgSizer4;
 	fgSizer4 = new wxFlexGridSizer( 0, 1, 0, 0 );
+	fgSizer4->AddGrowableCol( 0 );
+	fgSizer4->AddGrowableRow( 1 );
 	fgSizer4->SetFlexibleDirection( wxBOTH );
 	fgSizer4->SetNonFlexibleGrowMode( wxFLEX_GROWMODE_SPECIFIED );
 
@@ -507,55 +470,5 @@ PreferencesDialogBase::~PreferencesDialogBase()
 {
 	// Disconnect Events
 	m_bAbout->Disconnect( wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler( PreferencesDialogBase::OnAbout ), NULL, this );
-
-}
-
-AboutDialogBase::AboutDialogBase( wxWindow* parent, wxWindowID id, const wxString& title, const wxPoint& pos, const wxSize& size, long style ) : wxDialog( parent, id, title, pos, size, style )
-{
-	this->SetSizeHints( wxDefaultSize, wxDefaultSize );
-
-	wxFlexGridSizer* fgSizer90;
-	fgSizer90 = new wxFlexGridSizer( 0, 1, 0, 0 );
-	fgSizer90->SetFlexibleDirection( wxBOTH );
-	fgSizer90->SetNonFlexibleGrowMode( wxFLEX_GROWMODE_SPECIFIED );
-
-	m_staticText110 = new wxStaticText( this, wxID_ANY, _("The plots plugin for opencpn is\ndesigned to monitor speed and course to make the results of changes to sail sweep obvious.  It may be used to better understand the sailing characteristics of a particular vessel, or for fine tuning to give optimal results.\n\nFor example, tightening a vang or adjusting a traveler may produce such a slight result that it is difficult to gauge the result.  This plugin can make gps speed feedback visible.\n\nThe predictor line allows setting the sample time for smoother prediction than the builtin predictor.  This is especially useful when traveling relatively slowly in areas with large waves.\n\nLicense: GPLv3+\n\nSource Code:\nhttps://github.com/seandepagnier/plots_pi\n\nAuthor:\nSean D'Epagnier\n\nMany thanks to all of the translators and testers."), wxDefaultPosition, wxDefaultSize, 0 );
-	m_staticText110->Wrap( 400 );
-	fgSizer90->Add( m_staticText110, 0, wxALL, 5 );
-
-	wxFlexGridSizer* fgSizer9;
-	fgSizer9 = new wxFlexGridSizer( 0, 2, 0, 0 );
-	fgSizer9->AddGrowableCol( 1 );
-	fgSizer9->SetFlexibleDirection( wxBOTH );
-	fgSizer9->SetNonFlexibleGrowMode( wxFLEX_GROWMODE_SPECIFIED );
-
-	m_button2 = new wxButton( this, wxID_ANY, _("About Author"), wxDefaultPosition, wxDefaultSize, 0 );
-	fgSizer9->Add( m_button2, 0, wxALL, 5 );
-
-	m_sdbSizer2 = new wxStdDialogButtonSizer();
-	m_sdbSizer2OK = new wxButton( this, wxID_OK );
-	m_sdbSizer2->AddButton( m_sdbSizer2OK );
-	m_sdbSizer2->Realize();
-
-	fgSizer9->Add( m_sdbSizer2, 1, wxEXPAND, 5 );
-
-
-	fgSizer90->Add( fgSizer9, 1, wxEXPAND, 5 );
-
-
-	this->SetSizer( fgSizer90 );
-	this->Layout();
-	fgSizer90->Fit( this );
-
-	this->Centre( wxBOTH );
-
-	// Connect Events
-	m_button2->Connect( wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler( AboutDialogBase::OnAboutAuthor ), NULL, this );
-}
-
-AboutDialogBase::~AboutDialogBase()
-{
-	// Disconnect Events
-	m_button2->Disconnect( wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler( AboutDialogBase::OnAboutAuthor ), NULL, this );
 
 }
