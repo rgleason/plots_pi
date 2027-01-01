@@ -28,7 +28,9 @@
 #include <wx/statbox.h>
 #include <wx/panel.h>
 #include <wx/listbook.h>
-#include <wx/choicebk.h>
+#ifdef __OCPN__ANDROID__
+#include "APChoicebook.h" // wxChoicebook stops the plugin loading there
+#endif
 #include <wx/listctrl.h>
 #include <wx/stattext.h>
 #include <wx/spinctrl.h>
@@ -92,7 +94,12 @@ class PlotConfigurationDialogBase : public wxDialog
 	private:
 
 	protected:
-		wxBookCtrlBase* m_listbook1; // wxChoicebook on Android, see PlotsUI.cpp
+		// edited by hand, see PlotsUI.cpp
+		#ifdef __OCPN__ANDROID__
+		APChoicebook* m_listbook1;
+		#else
+		wxListbook* m_listbook1;
+		#endif
 		wxButton* m_button5;
 		wxPanel* m_panel2;
 		wxPanel* m_panel3;

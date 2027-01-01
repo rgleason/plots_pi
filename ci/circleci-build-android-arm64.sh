@@ -92,4 +92,7 @@ cmake -DCMAKE_TOOLCHAIN_FILE=cmake/android-aarch64-toolchain.cmake \
 
 make VERBOSE=1
 
+# A plugin that needs a symbol Android OpenCPN doesn't have builds, but doesn't load
+python3 ../ci/check-android-symbols.py --kit ../OCPNAndroidCommon-master --ndk /opt/android/ndk lib*_pi.so
+
 make package

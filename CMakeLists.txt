@@ -71,9 +71,9 @@ set(LONG_DESCRIPTION "Sailing Performance: Plot speed and course over ground to 
 
 set(VERSION_MAJOR "2")
 set(VERSION_MINOR "3")
-set(VERSION_PATCH "20")
+set(VERSION_PATCH "21")
 set(VERSION_TWEAK "0")
-set(VERSION_DATE  "26/12/2026") # DD/MM/YYYY format
+set(VERSION_DATE  "01/01/2027") # DD/MM/YYYY format
 set(OCPN_MIN_VERSION "ov58")
 
 set(OCPN_API_VERSION_MAJOR "1")
@@ -185,6 +185,7 @@ SET(SRCS
 	
 SET(HDRS
             src/PlotsUI.h
+            src/APChoicebook.h
             src/History.h
             src/PlotsDialog.h
 			src/PlotConfigurationDialog.h

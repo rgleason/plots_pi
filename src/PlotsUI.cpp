@@ -134,9 +134,10 @@ PlotConfigurationDialogBase::PlotConfigurationDialogBase( wxWindow* parent, wxWi
 	fgSizer13->SetNonFlexibleGrowMode( wxFLEX_GROWMODE_SPECIFIED );
 
 	// edited by hand, keep when regenerating: on Android the list of a
-	// wxListbook does not work, a dropdown does
+	// wxListbook does not work, a dropdown does; not wxChoicebook, which
+	// OpenCPN does not export there, so the plugin would not load
 	#ifdef __OCPN__ANDROID__
-	m_listbook1 = new wxChoicebook( this, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxCHB_TOP );
+	m_listbook1 = new APChoicebook( this, wxID_ANY );
 	#else
 	m_listbook1 = new wxListbook( this, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxLB_DEFAULT );
 	#endif
@@ -274,7 +275,7 @@ PlotConfigurationDialogBase::PlotConfigurationDialogBase( wxWindow* parent, wxWi
 	fgSizer201->Fit( m_panel5 );
 	m_listbook1->AddPage( m_panel5, _("Barometer"), false );
 	#ifdef __WXGTK__ // Small icon style not supported in GTK
-	wxListView* m_listbook1ListView = static_cast<wxListbook*>(m_listbook1)->GetListView();
+	wxListView* m_listbook1ListView = m_listbook1->GetListView();
 	long m_listbook1Flags = m_listbook1ListView->GetWindowStyleFlag();
 	if( m_listbook1Flags & wxLC_SMALL_ICON )
 	{
