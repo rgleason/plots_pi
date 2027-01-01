@@ -94,11 +94,22 @@ void History::AddData(double value, time_t ticks, bool resolve)
             lticks = data[i-1].data.back().ticks;
 
         if(ticks - lticks > Divisor(i)) {
+            // Only the last period, not what is left from before a break
+            time_t start = wxMax(lticks, ticks - Divisor(i)*3/2);
+            // The time that the data covers, and not their number: some come
+            // each second, others only twice a minute. A longer gap is a break.
+            const time_t gap = i == 1 ? 45 : 3*Divisor(i-1);
+            time_t covered = 0, last = ticks;
+
             double total = 0, count = 0, lv = NAN;
             for(std::list<HistoryAtom>::iterator it = data[i-1].data.begin();
                 it != data[i-1].data.end(); it++) {
-                if(it->ticks < lticks)
+                if(it->ticks < start)
                     break;
+
+                if(last - it->ticks <= gap)
+                    covered += last - it->ticks;
+                last = it->ticks;
 
                 double v = it->value;
                 if(resolve) {
@@ -112,7 +123,7 @@ void History::AddData(double value, time_t ticks, bool resolve)
                 count++;
             }
 
-            if(count > HISTORY_DIVISOR / 2) // require at least half the data
+            if(covered > Divisor(i) / 2) // require at least half the period
                 AddData(i, HistoryAtom(total / count, ticks));
         }
     }
