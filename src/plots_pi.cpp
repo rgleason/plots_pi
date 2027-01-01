@@ -754,6 +754,8 @@ void plots_pi::SetPositionFixEx(PlugIn_Position_Fix_Ex &pfix)
         if(pfix.Sog > .35) // cog is very unreliable below this speed
             AddData(COG, pfix.Cog);
 
+        m_playback.Position(pfix.Lat, pfix.Lon, pfix.Sog, wxDateTime::Now().GetTicks());
+
         // The position can jump: another GPS, or a recording that is played again
         // or from another place. That is not a distance sailed, so start again.
         double lat, lon;

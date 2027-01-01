@@ -121,9 +121,13 @@ struct PlotsPreferences
     int coursePredictionLength, coursePredictionSeconds;
 };
 
+#include "PlaybackCheck.h"
+
 class plots_pi : public wxEvtHandler, public opencpn_plugin_118
 {
 public:
+      PlaybackCheck m_playback;
+
       plots_pi(void *ppimgr);
 
 //    The required PlugIn Methods

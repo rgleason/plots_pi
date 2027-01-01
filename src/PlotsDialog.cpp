@@ -107,6 +107,7 @@ PlotsDialog::PlotsDialog(wxWindow* parent, plots_pi &plugin, int index)
     speedPlot->traces.push_back
         (new VMGTrace(_T("VMG"), m_configuration.m_cbVMG));
     m_plots.push_back(speedPlot);
+    m_speedPlot = speedPlot;
 
     Plot *coursePlot = new Plot(_("Course"), true);
     coursePlot->PUSH_HISTORY_TRACE(COG);
@@ -298,6 +299,9 @@ void PlotsDialog::Draw(wxDC &dc, PlotSettings &settings, const wxSize &size)
         settings.rect = wxRect(0, top,
                                size.x, PlotHeight);
         (*it)->Paint(dc, settings);
+
+        if(*it == m_speedPlot && m_plots_pi.m_playback.Warn(wxDateTime::Now().GetTicks()))
+            DrawPlaybackWarning(dc, settings);
     }
 
     dc.DestroyClippingRegion();
@@ -327,6 +331,35 @@ void PlotsDialog::Draw(wxDC &dc, PlotSettings &settings, const wxSize &size)
     int w, h;
     dc.GetTextExtent(period, &w, &h);
     dc.DrawText(period, size.x - w, size.y - h);
+}
+
+// Under the title of the speed plot, in as many lines as it takes
+void PlotsDialog::DrawPlaybackWarning(wxDC &dc, PlotSettings &settings)
+{
+    const wxRect &r = settings.rect;
+    dc.SetTextForeground(settings.colors.TextColor);
+    int y = r.y + dc.GetCharHeight();
+
+    auto draw = [&](const wxString &line) {
+        int w, h;
+        dc.GetTextExtent(line, &w, &h);
+        int x = r.x + wxMax(0, (r.width - w)/2);
+        settings.DrawBackground(dc, wxRect(x, y, w, h));
+        dc.DrawText(line, x, y);
+        y += h;
+    };
+
+    wxString line;
+    for(const wxString &word : wxSplit(
+            _("PDS does not match SOG. Is a recording being played at another speed than 1x?"), ' ')) {
+        wxString longer = line.empty() ? word : line + " " + word;
+        if(!line.empty() && dc.GetTextExtent(longer).x > r.width*9/10) {
+            draw(line);
+            line = word;
+        } else
+            line = longer;
+    }
+    draw(line);
 }
 
 void PlotsDialog::SetupPlot()

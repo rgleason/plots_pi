@@ -281,7 +281,12 @@ This method filters the data giving a much steadier reading, but also shows a co
 useful speed traveled rather than the immediate gps speed.  Consider autosteering that is \
 under or over dampened, or the case of large waves, even with an ideal autopilot. \
 This will cause the boat to not travel in a straight line, but instead in an S curve.\
-The gps speed will read higher than the position determined speed."));
+The gps speed will read higher than the position determined speed.")
+    + "\n\n" + _("\
+Testing with a recording (VDR): play it at 1x.  Plots uses the clock of the computer, so at another speed PDS \
+is too high or too low, and the time scale of all plots is wrong.  After changing the playback speed, wait \
+until the old values have left the plot.  When the recording is moved or started again, PDS returns after \
+about 10 and 60 seconds."));
 }
 
 

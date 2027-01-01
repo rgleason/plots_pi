@@ -54,6 +54,21 @@ with read higher than the PDS position determined speed.
 
 image::sweep-plot-speed-pds.jpeg[]
 
+=== Testing with a recording (VDR)
+
+Play the recording at 1x. Plots uses the clock of the computer, so at
+another speed PDS is too high or too low by the same factor, and the time
+scale of all plots is stretched or squeezed.
+
+* After about half a minute at another speed the Speed plot shows "PDS does
+not match SOG. Is a recording being played at another speed than 1x?" The
+text disappears when they match again. It needs a boat speed of at least
+2 knots.
+* After changing the playback speed, wait until the old values have left
+the plot.
+* When the recording is moved or started again, PDS and PDC start again
+too. They return after about 10 and 60 seconds.
+
 
 === Configuration
 
@@ -69,21 +84,9 @@ the fly.
 *Time Frame to Display* Select a time frame for the Display from 5
 minutes to 60 days.
 
-*Transparency* The value 1 is fully opaque. The value 100% is fully
-transparent. Do not use this value, the plugin will be lost and the
-Transparency setting can only be changed from the Sweepplot setting in
-the opencpn.ini file. Look for
-
-[source,code]
-----
- [Settings/Plots]
-   PlotTransparency=7
-   
-----
-
-in order to reset the transparency to something that can be seen.
-
-NOTE: Changes in Transparency value do not show until the PI Toolbar
-button is toggled.
+*Transparency* has two sliders in the Configuration, and the change shows
+at once. *Background* makes only the background of the plots transparent.
+*Plot* does the same for the lines, labels and range numbers. On Linux and
+macOS *Background* makes the whole window transparent.
 
 This is one of Sean's plugins.

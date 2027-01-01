@@ -58,6 +58,9 @@ private:
     void OnConfiguration();
     void ShowMenu();
     void Draw(wxDC &dc, PlotSettings &settings, const wxSize &size);
+    void DrawPlaybackWarning(wxDC &dc, PlotSettings &settings);
+
+    Plot *m_speedPlot = NULL;
 
     void OnClose( wxCloseEvent& );
     void RefreshPlots();

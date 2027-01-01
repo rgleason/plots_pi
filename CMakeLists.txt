@@ -71,7 +71,7 @@ set(LONG_DESCRIPTION "Sailing Performance: Plot speed and course over ground to 
 
 set(VERSION_MAJOR "2")
 set(VERSION_MINOR "3")
-set(VERSION_PATCH "27")
+set(VERSION_PATCH "28")
 set(VERSION_TWEAK "0")
 set(VERSION_DATE  "01/01/2027") # DD/MM/YYYY format
 set(OCPN_MIN_VERSION "ov58")
@@ -177,6 +177,7 @@ SET(SRCS
             src/PreferencesDialog.cpp
             src/PlotConfigurationDialog.cpp
             src/TextDialog.cpp
+            src/PlaybackCheck.cpp
             src/android_dialog.cpp
             src/touch_controls.cpp
             src/plugin_window.cpp
@@ -194,6 +195,7 @@ SET(HDRS
 			src/PlotConfigurationDialog.h
 			src/PreferencesDialog.h
             src/TextDialog.h
+            src/PlaybackCheck.h
             src/TouchForm.h
             src/android_dialog.h
             src/touch_controls.h
