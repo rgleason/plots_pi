@@ -283,7 +283,7 @@ PlotConfigurationDialogBase::PlotConfigurationDialogBase( wxWindow* parent, wxWi
 	m_staticText11->Wrap( -1 );
 	fgSizer101->Add( m_staticText11, 0, wxALL, 5 );
 
-	m_sPlotTransparency = new wxSpinCtrl( this, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxSP_ARROW_KEYS, 0, 90, 20 );
+	m_sPlotTransparency = new wxSlider( this, wxID_ANY, 20, 0, 90, wxDefaultPosition, wxDefaultSize, wxSL_HORIZONTAL );
 	fgSizer101->Add( m_sPlotTransparency, 0, wxALL, 5 );
 
 	m_staticText122 = new wxStaticText( this, wxID_ANY, _("Style"), wxDefaultPosition, wxDefaultSize, 0 );
@@ -320,7 +320,7 @@ PlotConfigurationDialogBase::PlotConfigurationDialogBase( wxWindow* parent, wxWi
 	fgSizer11->Add( m_bAbout, 0, wxALL, 5 );
 
 	m_sdbSizer1 = new wxStdDialogButtonSizer();
-	m_sdbSizer1OK = new wxButton( this, wxID_OK );
+	m_sdbSizer1OK = new wxButton( this, wxID_OK, _("Save") );
 	m_sdbSizer1->AddButton( m_sdbSizer1OK );
 	m_sdbSizer1->Realize();
 
@@ -342,7 +342,7 @@ PlotConfigurationDialogBase::PlotConfigurationDialogBase( wxWindow* parent, wxWi
 	m_button51->Connect( wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler( PlotConfigurationDialogBase::OnFont ), NULL, this );
 	m_sPlotMinHeight->Connect( wxEVT_COMMAND_SPINCTRL_UPDATED, wxSpinEventHandler( PlotConfigurationDialogBase::OnPlotChange ), NULL, this );
 	m_cColors->Connect( wxEVT_COMMAND_CHOICE_SELECTED, wxCommandEventHandler( PlotConfigurationDialogBase::OnPlotChange ), NULL, this );
-	m_sPlotTransparency->Connect( wxEVT_COMMAND_SPINCTRL_UPDATED, wxSpinEventHandler( PlotConfigurationDialogBase::OnPlotChange ), NULL, this );
+	m_sPlotTransparency->Connect( wxEVT_SLIDER, wxCommandEventHandler( PlotConfigurationDialogBase::OnPlotChange ), NULL, this );
 	m_bAbout->Connect( wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler( PlotConfigurationDialogBase::OnAbout ), NULL, this );
 }
 
@@ -354,7 +354,7 @@ PlotConfigurationDialogBase::~PlotConfigurationDialogBase()
 	m_button51->Disconnect( wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler( PlotConfigurationDialogBase::OnFont ), NULL, this );
 	m_sPlotMinHeight->Disconnect( wxEVT_COMMAND_SPINCTRL_UPDATED, wxSpinEventHandler( PlotConfigurationDialogBase::OnPlotChange ), NULL, this );
 	m_cColors->Disconnect( wxEVT_COMMAND_CHOICE_SELECTED, wxCommandEventHandler( PlotConfigurationDialogBase::OnPlotChange ), NULL, this );
-	m_sPlotTransparency->Disconnect( wxEVT_COMMAND_SPINCTRL_UPDATED, wxSpinEventHandler( PlotConfigurationDialogBase::OnPlotChange ), NULL, this );
+	m_sPlotTransparency->Disconnect( wxEVT_SLIDER, wxCommandEventHandler( PlotConfigurationDialogBase::OnPlotChange ), NULL, this );
 	m_bAbout->Disconnect( wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler( PlotConfigurationDialogBase::OnAbout ), NULL, this );
 
 }
@@ -446,7 +446,7 @@ PreferencesDialogBase::PreferencesDialogBase( wxWindow* parent, wxWindowID id, c
 	fgSizer11->Add( m_bAbout, 0, wxALL, 5 );
 
 	m_sdbSizer1 = new wxStdDialogButtonSizer();
-	m_sdbSizer1OK = new wxButton( this, wxID_OK );
+	m_sdbSizer1OK = new wxButton( this, wxID_OK, _("Save") );
 	m_sdbSizer1->AddButton( m_sdbSizer1OK );
 	m_sdbSizer1->Realize();
 

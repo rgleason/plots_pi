@@ -44,7 +44,16 @@ public:
     {
         m_page = new android_dialog::ScrolledPage(dialog);
         m_rows = new wxBoxSizer(wxVERTICAL);
-        m_gap = wxMax(2, android_dialog::LineHeight() / 4);
+        m_gap = wxMax(2, android_dialog::LineHeight() / 6);
+        // One colour behind everything: the labels have that of the dialog, but
+        // Android does not always paint the panel itself
+        wxWindow *page = Parent();
+        page->Bind(wxEVT_PAINT, [page](wxPaintEvent &) {
+            wxPaintDC dc(page);
+            dc.SetPen(*wxTRANSPARENT_PEN);
+            dc.SetBrush(wxBrush(android_dialog::OpenCPNColours().back));
+            dc.DrawRectangle(wxPoint(0, 0), page->GetClientSize());
+        });
     }
 
     wxWindow *Parent() { return m_page->Contents(); }
@@ -73,8 +82,22 @@ public:
         to->Add(row, 0, wxBOTTOM, m_gap);
     }
 
-    // With its text, as a check box does not return that on Android
+    // Several controls on one line
+    void Together(wxSizer *to, const std::vector<wxWindow*> &controls)
+    {
+        wxBoxSizer *row = new wxBoxSizer(wxHORIZONTAL);
+        for(wxWindow *control : controls)
+            row->Add(control, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 2*m_gap);
+        to->Add(row, 0, wxBOTTOM, m_gap);
+    }
+
     void Check(wxSizer *to, wxCheckBox *from, const wxString &label)
+    {
+        to->Add(CheckBox(from, label), 0, wxBOTTOM, m_gap);
+    }
+
+    // With its text, as a check box does not return that on Android
+    wxWindow *CheckBox(wxCheckBox *from, const wxString &label)
     {
         wxCheckBox *box = new wxCheckBox(Parent(), wxID_ANY, label);
         box->SetName(label);
@@ -83,7 +106,7 @@ public:
             from->SetValue(box->GetValue());
             m_changed();
         });
-        to->Add(box, 0, wxBOTTOM, m_gap);
+        return box;
     }
 
     wxWindow *Number(wxSpinCtrl *from)
@@ -95,6 +118,19 @@ public:
             m_changed();
         });
         return number;
+    }
+
+    wxWindow *Slider(wxSlider *from)
+    {
+        android_dialog::TouchSlider *slider = new android_dialog::TouchSlider
+            (Parent(), wxID_ANY, from->GetValue(), from->GetMin(), from->GetMax());
+        const int line = android_dialog::LineHeight();
+        slider->SetMinSize(wxSize(7*line, 5*line/4));
+        slider->Bind(wxEVT_SLIDER, [this, slider, from](wxCommandEvent &) {
+            from->SetValue(slider->GetValue());
+            m_changed();
+        });
+        return slider;
     }
 
     wxWindow *Choice(wxChoice *from)

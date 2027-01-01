@@ -34,6 +34,7 @@
 #include <wx/listctrl.h>
 #include <wx/stattext.h>
 #include <wx/spinctrl.h>
+#include <wx/slider.h>
 #include <wx/choice.h>
 
 ///////////////////////////////////////////////////////////////////////////
@@ -128,7 +129,7 @@ class PlotConfigurationDialogBase : public wxDialog
 		wxPanel* m_panel5;
 		wxCheckBox* m_cbBAR;
 		wxChoice* m_cColors;
-		wxSpinCtrl* m_sPlotTransparency;
+		wxSlider* m_sPlotTransparency;
 		wxChoice* m_cPlotStyle;
 		wxCheckBox* m_cbShowTitleBar;
 

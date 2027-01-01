@@ -482,7 +482,7 @@ int LineHeight() { return wxMax(8, TextSize("0").y); }
 
 wxSize TouchSize(const wxString& text) {
   const int h = LineHeight();
-  return wxSize(TextSize(text).x + 3 * h / 2, h * 8 / 5);
+  return wxSize(TextSize(text).x + 3 * h / 2, h * 27 / 20);
 }
 
 int ScrollBarWidth() { return LineHeight() * 6 / 5; }
@@ -581,7 +581,7 @@ void StyleControls(wxDialog* dialog) {
   // In proportion to the height of a line of text. No font sizes, so that
   // the controls keep the dialog font.
   const int h = LineHeight();
-  const int box = 2 * (h * 7 / 10);  // check boxes and radio buttons
+  const int box = 2 * (h * 9 / 20);  // check boxes and radio buttons
   const Colours c = OpenCPNColours();
   const wxString back = Css(c.back), field = Css(c.field), text = Css(c.text);
   const wxString grey = Css(Mix(c.back, c.text, 0.5));
@@ -599,8 +599,8 @@ void StyleControls(wxDialog* dialog) {
       << "; color: " << text << "; " << line
       << " selection-background-color: #0078d7;"
       << " selection-color: #ffffff; }"
-      << "QComboBox { min-height: " << h * 8 / 5 << "px; }"
-      << "QComboBox::drop-down { width: " << h * 8 / 5 << "px; }"
+      << "QComboBox { min-height: " << h * 5 / 4 << "px; }"
+      << "QComboBox::drop-down { width: " << h * 5 / 4 << "px; }"
       << "QAbstractItemView::item { min-height: " << h * 8 / 5 << "px; }"
       << "QTabBar::tab { background-color: " << Css(c.tab)
       << "; color: " << text << "; " << line << " padding: " << h / 4 << "px " << h / 2
@@ -1006,7 +1006,7 @@ void SetTouchSizes(wxWindow* window) {
     } else if (wxDynamicCast(child, wxButton)) {
       size = TouchSize(child->GetLabel());
       // Those on the line of the resize corner, which should be low
-      if (child->GetParent()->IsTopLevel()) size.y = 7 * h / 5;
+      if (child->GetParent()->IsTopLevel()) size.y = 13 * h / 10;
     } else if (wxSpinCtrl* spin = wxDynamicCast(child, wxSpinCtrl)) {
       // As narrow as the largest number and the arrows allow
       size = TouchSize(wxString::Format("%d", spin->GetMax())) +
@@ -1031,11 +1031,12 @@ void SetTouchSizes(wxWindow* window) {
       size.x += 2 * h;
     } else if (wxDynamicCast(child, wxCheckBox) ||
                wxDynamicCast(child, wxRadioButton)) {
-      // The box or circle is 1.4 lines wide, see StyleControls
+      // The box or circle is 0.9 lines wide, see StyleControls
       // Android returns no text for a check box: then its name has it
       size = TouchSize(child->GetLabel().IsEmpty() ? child->GetName()
                                                    : child->GetLabel()) +
-             wxSize(2 * h, 0);
+             wxSize(h / 2, 0);
+      size.y = 5 * h / 4;
     } else if (wxDynamicCast(child, wxStaticText)) {
       size = wxSize(0, 0);
       wxStringTokenizer lines(child->GetLabel(), "\n");

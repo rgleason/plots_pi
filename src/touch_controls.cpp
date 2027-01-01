@@ -115,7 +115,7 @@ public:
       : TouchControl(parent, wxID_ANY), m_direction(direction),
         m_pressed(false) {
     const int h = LineHeight();
-    SetMinSize(wxSize(2 * h, 8 * h / 5));
+    SetMinSize(wxSize(17 * h / 10, 27 * h / 20));
     Bind(wxEVT_PAINT, &Button::OnPaint, this);
     OnDrag(
         this,
@@ -173,7 +173,7 @@ TouchNumber::TouchNumber(wxWindow* parent, wxWindowID id, int value, int min,
   // Room for the longest number
   const int width = wxMax(TextSize(wxString::Format("%d", min)).x,
                           TextSize(wxString::Format("%d", max)).x);
-  m_text->SetMinSize(wxSize(width + h, 8 * h / 5));
+  m_text->SetMinSize(wxSize(width + h, 27 * h / 20));
   m_more = new Button(this, 1);
   wxBoxSizer* sizer = new wxBoxSizer(wxHORIZONTAL);
   sizer->Add(m_less, 0, wxEXPAND);

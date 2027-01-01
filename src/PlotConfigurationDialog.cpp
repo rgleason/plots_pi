@@ -113,6 +113,7 @@ PlotConfigurationDialog::PlotConfigurationDialog(wxWindow* parent, PlotsDialog &
 #ifdef OWN_TITLE_ROW
     MakeTouchForm();
 #else
+    m_sPlotTransparency->SetMinSize(wxSize(PlotsFromDIP(this, 110), -1));
     PlotsApplyDialogFont(this);
 
     // the list of plot types has a fixed default width which cuts off the
@@ -154,19 +155,20 @@ void PlotConfigurationDialog::MakeTouchForm()
     wxSizer *g = f.Group();
     groups.push_back(g);
     f.Check(g, m_cbSOG, _("GPS Speed (SOG)"));
-    f.Check(g, m_cbPDS10, _("PDS 10"));
-    f.Check(g, m_cbPDS60, _("PDS 60"));
-    f.Row(g, wxEmptyString, f.Button(_("PDS?"), [this]() {
-        wxCommandEvent event;
-        OnPDS(event);
-    }));
-    f.Check(g, m_cbVMG, _("VMG"));
-    f.Row(g, _("Course"), f.Text(m_tVMGCourse));
+    f.Together(g, {f.CheckBox(m_cbPDS10, _("PDS 10")),
+                   f.CheckBox(m_cbPDS60, _("PDS 60")),
+                   f.Button(_("PDS?"), [this]() {
+                       wxCommandEvent event;
+                       OnPDS(event);
+                   })});
+    f.Together(g, {f.CheckBox(m_cbVMG, _("VMG")),
+                   new wxStaticText(f.Parent(), wxID_ANY, _("Course")),
+                   f.Text(m_tVMGCourse)});
 
     groups.push_back(g = f.Group());
     f.Check(g, m_cbCOG, _("GPS Course (COG)"));
-    f.Check(g, m_cbPDC10, _("PDC 10"));
-    f.Check(g, m_cbPDC60, _("PDC 60"));
+    f.Together(g, {f.CheckBox(m_cbPDC10, _("PDC 10")),
+                   f.CheckBox(m_cbPDC60, _("PDC 60"))});
     f.Check(g, m_cbHDG, _("Heading"));
     f.Check(g, m_cbHDM, _("Magnetic Heading"));
     f.Check(g, m_cbCourseFFTWPlot, _("FFTW Plot"));
@@ -194,7 +196,7 @@ void PlotConfigurationDialog::MakeTouchForm()
     }));
     setting(_("Minimum Height"), f.Number(m_sPlotMinHeight));
     setting(_("Colors"), f.Choice(m_cColors));
-    setting(_("Transparency"), f.Number(m_sPlotTransparency));
+    setting(_("Transparency"), f.Slider(m_sPlotTransparency));
     setting(_("Style"), f.Choice(m_cPlotStyle));
     f.Rows()->Add(grid, 0, wxALL, f.Gap());
 
@@ -206,8 +208,10 @@ void PlotConfigurationDialog::MakeTouchForm()
         width = wxMax(width, android_dialog::TouchSize(text).x);
     f.Rows()->Add(width + 3*android_dialog::LineHeight(), 0);
 
-    f.ShowOnly(groups, 0);
+    // The window gets the size for the longest list, of the courses
+    f.ShowOnly(groups, 1);
     f.Finish(m_bAbout, m_sdbSizer1OK);
+    f.ShowOnly(groups, 0);
     types->Bind(wxEVT_CHOICE, [this, groups, types](wxCommandEvent &) {
         m_form->ShowOnly(groups, types->GetSelection());
     });
