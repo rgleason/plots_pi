@@ -38,7 +38,10 @@ struct PlotSettings
 {
     PlotSettings(PlotColor &c, int totalseconds, PlotStyle s, double course)
     : colors(c), TotalSeconds(totalseconds), style(s), vmgcourse(course),
-      lineWidth(1), traceLabelOffset(40) {}
+      lineWidth(1), traceLabelOffset(40), transparency(0) {}
+
+    // Fills a part of the window with the background, over what is there
+    void DrawBackground(wxDC &dc, const wxRect &r) const;
 
     wxRect rect;
     PlotColor &colors;
@@ -46,6 +49,7 @@ struct PlotSettings
     enum PlotStyle style;
     double vmgcourse;
     int lineWidth, traceLabelOffset;  // pixels, scaled for the display
+    int transparency;  // of the background, in percent (only used on Android)
 };
 
 struct TraceSettings

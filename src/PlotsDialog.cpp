@@ -34,10 +34,6 @@
 #include "Plot.h"
 #include "plugin_window.h"
 
-#ifdef __OCPN__ANDROID__
-#include <QtGui/QPainter>
-#endif
-
 static const struct { int minutes; const char *name; } periods[] = {
     {5, wxTRANSLATE("5 m")}, {20, wxTRANSLATE("20 m")}, {60, wxTRANSLATE("1 h")},
     {4*60, wxTRANSLATE("4 h")}, {8*60, wxTRANSLATE("8 h")}, {24*60, wxTRANSLATE("24 h")},
@@ -222,23 +218,8 @@ void PlotsDialog::OnPaint( wxPaintEvent& )
     settings.traceLabelOffset = PlotsFromDIP(window, 40);
 
     const wxSize size = window->GetClientSize();
-    dc.SetPen(*wxTRANSPARENT_PEN);
-    dc.SetBrush(wxBrush(settings.colors.BackgroundColor));
-#ifdef __OCPN__ANDROID__
-    // A window cannot be made transparent as a whole there, but where nothing is
-    // drawn the chart shows through. So replace what is there, do not blend.
-    if(QPainter *painter = static_cast<QPainter*>(dc.GetHandle())) {
-        QColor back(settings.colors.BackgroundColor.Red(),
-                    settings.colors.BackgroundColor.Green(),
-                    settings.colors.BackgroundColor.Blue(),
-                    255 - 255*m_configuration.m_sPlotTransparency->GetValue()/100);
-        painter->setCompositionMode(QPainter::CompositionMode_Source);
-        painter->fillRect(0, 0, size.x, size.y, back);
-        painter->setCompositionMode(QPainter::CompositionMode_SourceOver);
-    }
-#else
-    dc.DrawRectangle(0, 0, size.x, size.y);
-#endif
+    settings.transparency = m_configuration.m_sPlotTransparency->GetValue();
+    settings.DrawBackground(dc, wxRect(size));
     dc.SetBrush(*wxTRANSPARENT_BRUSH);
     dc.SetBackgroundMode(wxBRUSHSTYLE_TRANSPARENT);
     dc.SetTextForeground(settings.colors.TextColor);

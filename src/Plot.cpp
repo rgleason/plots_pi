@@ -30,6 +30,10 @@
 #include "Plot.h"
 #include "wx28compat.h"
 
+#ifdef __OCPN__ANDROID__
+#include <QtGui/QPainter>
+#endif
+
 #ifdef __MSVC__
 #include <float.h>
 #include <iostream>
@@ -398,6 +402,25 @@ bool Plot::NewData(int TotalSeconds)
     return false;
 }
 
+void PlotSettings::DrawBackground(wxDC &dc, const wxRect &r) const
+{
+    const wxColour &c = colors.BackgroundColor;
+#ifdef __OCPN__ANDROID__
+    // A window cannot be made transparent as a whole there, but where nothing is
+    // drawn the chart shows through. So replace what is there, do not blend.
+    if(QPainter *painter = static_cast<QPainter*>(dc.GetHandle())) {
+        painter->setCompositionMode(QPainter::CompositionMode_Source);
+        painter->fillRect(r.x, r.y, r.width, r.height,
+                          QColor(c.Red(), c.Green(), c.Blue(), 255 - 255*transparency/100));
+        painter->setCompositionMode(QPainter::CompositionMode_SourceOver);
+    }
+#else
+    dc.SetPen(*wxTRANSPARENT_PEN);
+    dc.SetBrush(wxBrush(c));
+    dc.DrawRectangle(r);
+#endif
+}
+
 void Plot::Paint(wxDC &dc, PlotSettings &settings)
 {
 #ifndef __OCPN__ANDROID__ // the window clips it there
@@ -468,7 +491,6 @@ void Plot::Paint(wxDC &dc, PlotSettings &settings)
     pen.SetDashes(2, dashes);
 #endif
     dc.SetTextForeground(settings.colors.GridColor);
-    dc.SetBrush(settings.colors.BackgroundColor);
 
     // horizontal grid
     for(int i=0; i<5; i++) {
@@ -477,7 +499,6 @@ void Plot::Paint(wxDC &dc, PlotSettings &settings)
         dc.SetPen(pen);
         dc.DrawLine(x, v, w, v);
 
-        dc.SetPen(*wxTRANSPARENT_PEN);
         double g = tracesettings.offset + (u-.5)*tracesettings.scale;
         if(resolve)
             g = heading_resolve(g, 180);
@@ -485,7 +506,7 @@ void Plot::Paint(wxDC &dc, PlotSettings &settings)
         wxString text = wxString::Format(_T("%4.1f"), g);
         dc.GetTextExtent(text, &textwidth, &textheight);
         v -= textheight/2;
-        dc.DrawRectangle(x, v, textwidth, textheight);
+        settings.DrawBackground(dc, wxRect(x, v, textwidth, textheight));
         dc.DrawText(text, x, v);
     }
 
