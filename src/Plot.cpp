@@ -410,10 +410,12 @@ void PlotSettings::DrawBackground(wxDC &dc, const wxRect &r) const
     // A window cannot be made transparent as a whole there, but where nothing is
     // drawn the chart shows through. So replace what is there, do not blend.
     if(QPainter *painter = static_cast<QPainter*>(dc.GetHandle())) {
+        painter->setOpacity(1);
         painter->setCompositionMode(QPainter::CompositionMode_Source);
         painter->fillRect(r.x, r.y, r.width, r.height,
                           QColor(c.Red(), c.Green(), c.Blue(), 255 - 255*transparency/100));
         painter->setCompositionMode(QPainter::CompositionMode_SourceOver);
+        painter->setOpacity(1 - lineTransparency/100.);
     }
 #else
     dc.SetPen(*wxTRANSPARENT_PEN);

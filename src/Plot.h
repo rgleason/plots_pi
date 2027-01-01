@@ -38,18 +38,20 @@ struct PlotSettings
 {
     PlotSettings(PlotColor &c, int totalseconds, PlotStyle s, double course)
     : colors(c), TotalSeconds(totalseconds), style(s), vmgcourse(course),
-      lineWidth(1), traceLabelOffset(40), transparency(0) {}
+      lineWidth(1), traceLabelOffset(40), transparency(0), lineTransparency(0) {}
 
-    // Fills a part of the window with the background, over what is there
+    // Fills a part of the window with the background, over what is there. On
+    // Android what is drawn after that has the transparency of the lines.
     void DrawBackground(wxDC &dc, const wxRect &r) const;
 
     wxRect rect;
-    PlotColor &colors;
+    PlotColor colors;
     int TotalSeconds;
     enum PlotStyle style;
     double vmgcourse;
     int lineWidth, traceLabelOffset;  // pixels, scaled for the display
     int transparency;  // of the background, in percent (only used on Android)
+    int lineTransparency;  // of all that is drawn on it (only used on Android)
 };
 
 struct TraceSettings

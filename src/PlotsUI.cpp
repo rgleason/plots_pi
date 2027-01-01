@@ -283,8 +283,7 @@ PlotConfigurationDialogBase::PlotConfigurationDialogBase( wxWindow* parent, wxWi
 	m_staticText11->Wrap( -1 );
 	fgSizer101->Add( m_staticText11, 0, wxALL, 5 );
 
-	m_sPlotTransparency = new wxSlider( this, wxID_ANY, 20, 0, 90, wxDefaultPosition, wxDefaultSize, wxSL_HORIZONTAL );
-	fgSizer101->Add( m_sPlotTransparency, 0, wxALL, 5 );
+	fgSizer101->Add( 0, 0 );
 
 	m_staticText122 = new wxStaticText( this, wxID_ANY, _("Style"), wxDefaultPosition, wxDefaultSize, 0 );
 	m_staticText122->Wrap( -1 );
@@ -295,6 +294,21 @@ PlotConfigurationDialogBase::PlotConfigurationDialogBase( wxWindow* parent, wxWi
 	m_cPlotStyle = new wxChoice( this, wxID_ANY, wxDefaultPosition, wxDefaultSize, m_cPlotStyleNChoices, m_cPlotStyleChoices, 0 );
 	m_cPlotStyle->SetSelection( 0 );
 	fgSizer101->Add( m_cPlotStyle, 0, wxALL, 5 );
+
+	m_stBackground = new wxStaticText( this, wxID_ANY, _("Background"), wxDefaultPosition, wxDefaultSize, 0 );
+	fgSizer101->Add( m_stBackground, 0, wxALL, 5 );
+
+	m_sPlotTransparency = new wxSlider( this, wxID_ANY, 20, 0, 90, wxDefaultPosition, wxDefaultSize, wxSL_HORIZONTAL );
+	fgSizer101->Add( m_sPlotTransparency, 0, wxALL, 5 );
+
+	fgSizer101->Add( 0, 0 );
+	fgSizer101->Add( 0, 0 );
+
+	m_stLines = new wxStaticText( this, wxID_ANY, _("Plot"), wxDefaultPosition, wxDefaultSize, 0 );
+	fgSizer101->Add( m_stLines, 0, wxALL, 5 );
+
+	m_sLineTransparency = new wxSlider( this, wxID_ANY, 0, 0, 90, wxDefaultPosition, wxDefaultSize, wxSL_HORIZONTAL );
+	fgSizer101->Add( m_sLineTransparency, 0, wxALL, 5 );
 
 
 	fgSizer111->Add( fgSizer101, 1, wxEXPAND, 5 );
@@ -343,6 +357,7 @@ PlotConfigurationDialogBase::PlotConfigurationDialogBase( wxWindow* parent, wxWi
 	m_sPlotMinHeight->Connect( wxEVT_COMMAND_SPINCTRL_UPDATED, wxSpinEventHandler( PlotConfigurationDialogBase::OnPlotChange ), NULL, this );
 	m_cColors->Connect( wxEVT_COMMAND_CHOICE_SELECTED, wxCommandEventHandler( PlotConfigurationDialogBase::OnPlotChange ), NULL, this );
 	m_sPlotTransparency->Connect( wxEVT_SLIDER, wxCommandEventHandler( PlotConfigurationDialogBase::OnPlotChange ), NULL, this );
+	m_sLineTransparency->Connect( wxEVT_SLIDER, wxCommandEventHandler( PlotConfigurationDialogBase::OnPlotChange ), NULL, this );
 	m_bAbout->Connect( wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler( PlotConfigurationDialogBase::OnAbout ), NULL, this );
 }
 
@@ -355,6 +370,7 @@ PlotConfigurationDialogBase::~PlotConfigurationDialogBase()
 	m_sPlotMinHeight->Disconnect( wxEVT_COMMAND_SPINCTRL_UPDATED, wxSpinEventHandler( PlotConfigurationDialogBase::OnPlotChange ), NULL, this );
 	m_cColors->Disconnect( wxEVT_COMMAND_CHOICE_SELECTED, wxCommandEventHandler( PlotConfigurationDialogBase::OnPlotChange ), NULL, this );
 	m_sPlotTransparency->Disconnect( wxEVT_SLIDER, wxCommandEventHandler( PlotConfigurationDialogBase::OnPlotChange ), NULL, this );
+	m_sLineTransparency->Disconnect( wxEVT_SLIDER, wxCommandEventHandler( PlotConfigurationDialogBase::OnPlotChange ), NULL, this );
 	m_bAbout->Disconnect( wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler( PlotConfigurationDialogBase::OnAbout ), NULL, this );
 
 }

@@ -27,8 +27,15 @@
 #include "PlotsUI.h"
 #include "android_dialog.h"
 
+// Windows can blend each pixel of a window with what is behind it, so that only
+// the background of the plots is transparent
+#if defined(__WXMSW__) && !defined(OWN_TITLE_ROW)
+#define PLOTS_PIXEL_ALPHA
+#endif
+
 class plots_pi;
 class Plot;
+struct PlotSettings;
 class PlotConfigurationDialog;
 
 class PlotsDialog: public PlotsDialogBase
@@ -50,6 +57,7 @@ public:
 private:
     void OnConfiguration();
     void ShowMenu();
+    void Draw(wxDC &dc, PlotSettings &settings, const wxSize &size);
 
     void OnClose( wxCloseEvent& );
     void RefreshPlots();
@@ -66,6 +74,15 @@ private:
 
     android_dialog::TitleRow *m_header;
     android_dialog::ScrolledPage *m_page;
+#endif
+#ifdef PLOTS_PIXEL_ALPHA
+    void AddPixelAlphaCanvas();
+    void DrawPixelAlpha(wxDC &dc, PlotSettings &settings, const wxSize &size);
+    int AllHeight(); // of the plots, more than the window if they scroll
+    int BarWidth();
+    void ScrollTo(int y);
+
+    int m_scroll, m_dragFrom, m_dragScroll;
 #endif
     // deleted together with this window, but it has the same parent
     PlotConfigurationDialog &m_configuration;

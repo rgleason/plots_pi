@@ -96,6 +96,7 @@ PlotConfigurationDialog::PlotConfigurationDialog(wxWindow* parent, PlotsDialog &
     m_sPlotMinHeight->SetValue(pConf->Read(_T("PlotMinHeight"), m_sPlotMinHeight->GetValue()));
     m_cColors->SetSelection(pConf->Read(_T("PlotColors"), m_cColors->GetSelection()));
     m_sPlotTransparency->SetValue(pConf->Read(_T("PlotTransparency"), m_sPlotTransparency->GetValue()));
+    m_sLineTransparency->SetValue(pConf->Read(_T("LineTransparency"), m_sLineTransparency->GetValue()));
     m_cPlotStyle->SetSelection(pConf->Read(_T("PlotStyle"), m_cPlotStyle->GetSelection()));
 #if defined(WIN32) || defined(__OCPN__ANDROID__)
     m_cbShowTitleBar->Disable();
@@ -114,6 +115,7 @@ PlotConfigurationDialog::PlotConfigurationDialog(wxWindow* parent, PlotsDialog &
     MakeTouchForm();
 #else
     m_sPlotTransparency->SetMinSize(wxSize(PlotsFromDIP(this, 110), -1));
+    m_sLineTransparency->SetMinSize(wxSize(PlotsFromDIP(this, 110), -1));
     PlotsApplyDialogFont(this);
 
     // the list of plot types has a fixed default width which cuts off the
@@ -186,8 +188,10 @@ void PlotConfigurationDialog::MakeTouchForm()
     f.Check(g, m_cbBAR, _("Barometer Pressure(NMEA MDA)"));
 
     wxFlexGridSizer *grid = new wxFlexGridSizer(2, f.Gap(), 2*f.Gap());
+    int indent = 0;
     auto setting = [&](const wxString &label, wxWindow *control) {
-        grid->Add(new wxStaticText(f.Parent(), wxID_ANY, label), 0, wxALIGN_CENTER_VERTICAL);
+        grid->Add(new wxStaticText(f.Parent(), wxID_ANY, label), 0,
+                  wxALIGN_CENTER_VERTICAL | wxLEFT, indent);
         grid->Add(control, 0, wxALIGN_CENTER_VERTICAL);
     };
     setting(_("Font"), f.Button(_("Set Font"), [this]() {
@@ -196,8 +200,12 @@ void PlotConfigurationDialog::MakeTouchForm()
     }));
     setting(_("Minimum Height"), f.Number(m_sPlotMinHeight));
     setting(_("Colors"), f.Choice(m_cColors));
-    setting(_("Transparency"), f.Slider(m_sPlotTransparency));
     setting(_("Style"), f.Choice(m_cPlotStyle));
+    grid->Add(new wxStaticText(f.Parent(), wxID_ANY, _("Transparency")));
+    grid->Add(0, 0);
+    indent = 2*f.Gap();
+    setting(_("Background"), f.Slider(m_sPlotTransparency));
+    setting(_("Plot"), f.Slider(m_sLineTransparency));
     f.Rows()->Add(grid, 0, wxALL, f.Gap());
 
     // room for the longest name, so that the width is right for all types
@@ -257,6 +265,7 @@ void PlotConfigurationDialog::SaveConfig()
     pConf->Write(_T("PlotMinHeight"), m_sPlotMinHeight->GetValue());
     pConf->Write(_T("PlotColors"), m_cColors->GetSelection());
     pConf->Write(_T("PlotTransparency"), m_sPlotTransparency->GetValue());
+    pConf->Write(_T("LineTransparency"), m_sLineTransparency->GetValue());
     pConf->Write(_T("PlotStyle"), m_cPlotStyle->GetSelection());
     pConf->Write(_T("PlotShowTitleBar"), m_cbShowTitleBar->GetValue());
 }

@@ -129,7 +129,10 @@ class PlotConfigurationDialogBase : public wxDialog
 		wxPanel* m_panel5;
 		wxCheckBox* m_cbBAR;
 		wxChoice* m_cColors;
+		wxStaticText* m_stBackground;
 		wxSlider* m_sPlotTransparency;
+		wxStaticText* m_stLines;
+		wxSlider* m_sLineTransparency;
 		wxChoice* m_cPlotStyle;
 		wxCheckBox* m_cbShowTitleBar;
 
