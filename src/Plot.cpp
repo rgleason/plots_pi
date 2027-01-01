@@ -91,6 +91,10 @@ void HistoryTrace::Bounds(double &min, double &max, PlotSettings &plotsettings, 
     for(std::list<HistoryAtom>::iterator it = g_history[datai].data[HistoryIndex(plotsettings)].data.begin();
         it != g_history[datai].data[HistoryIndex(plotsettings)].data.end(); it++) {
 
+        // the scale is for what can be seen
+        if(first_ticks - it->ticks  > plotsettings.TotalSeconds)
+            break;
+
         double v = it->value;
 
         if(resolve) {
@@ -107,9 +111,6 @@ void HistoryTrace::Bounds(double &min, double &max, PlotSettings &plotsettings, 
             min = v;
         if(v > max)
             max = v;
-
-        if(first_ticks - it->ticks  > plotsettings.TotalSeconds)
-            break;
     }
 
     if(resolve && max - min > 360)
@@ -280,6 +281,9 @@ void VMGTrace::Bounds(double &min, double &max, PlotSettings &plotsettings, bool
     std::list<HistoryAtom>::iterator cogit = coglist.begin();
     while(sogit != soglist.end() && cogit != coglist.end()) {
         
+        if(first_ticks - cogit->ticks  > plotsettings.TotalSeconds)
+            break;
+
         double v = ComputeVMG(sogit->value, cogit->value);
 
         if(v < min)
@@ -287,9 +291,6 @@ void VMGTrace::Bounds(double &min, double &max, PlotSettings &plotsettings, bool
         if(v > max)
             max = v;
         
-        if(first_ticks - cogit->ticks  > plotsettings.TotalSeconds)
-            break;
-
         cogit++;
         while(sogit != soglist.end() && sogit->ticks > cogit->ticks)
             sogit++;
@@ -423,10 +424,9 @@ void PlotSettings::DrawBackground(wxDC &dc, const wxRect &r) const
 
 void Plot::Paint(wxDC &dc, PlotSettings &settings)
 {
-#ifndef __OCPN__ANDROID__ // the window clips it there
+    // A line can begin outside of the scale, and must not go into the next plot
     dc.DestroyClippingRegion(); // needed?
     dc.SetClippingRegion(settings.rect);
-#endif
 
     dc.SetTextForeground(settings.colors.TextColor);
 

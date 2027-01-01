@@ -156,6 +156,9 @@ void History::Read(wxString filename)
             for(int k=0; k<size; k++) {
                 HistoryAtom atom;
                 is.Read(&atom, sizeof atom);
+                // earlier versions stored these when the position jumped
+                if((i == PDS10 || i == PDS60) && atom.value > MAX_PDS)
+                    continue;
                 data.push_back(atom);
             }
         }

@@ -33,6 +33,9 @@ enum HistoryEnum {TWS, TWD, TWA, AWS, AWA, SOG, COG, HDG, XTE, LAT, LON,
 // with entrees averaged to each minute, and hour
 #define HISTORY_BUCKETS 3
 
+// knots: a faster change of the position is a jump, not a speed
+const double MAX_PDS = 100;
+
 struct HistoryAtom
 {
     HistoryAtom() {}

@@ -754,6 +754,20 @@ void plots_pi::SetPositionFixEx(PlugIn_Position_Fix_Ex &pfix)
         if(pfix.Sog > .35) // cog is very unreliable below this speed
             AddData(COG, pfix.Cog);
 
+        // The position can jump: another GPS, or a recording that is played again
+        // or from another place. That is not a distance sailed, so start again.
+        double lat, lon;
+        if(g_history[LAT].LastValue(lat) && g_history[LON].LastValue(lon)) {
+            double brg, dist;
+            DistanceBearingMercator_Plugin(pfix.Lat, pfix.Lon, lat, lon, &brg, &dist);
+            double seconds = wxMax(1, wxDateTime::Now().GetTicks() - g_history[LAT].LastTicks());
+            double most = 5*pfix.Sog > MAX_PDS ? 5*pfix.Sog : MAX_PDS;
+            if(!(dist * 3600 / seconds <= most)) {
+                g_history[LAT].Clear();
+                g_history[LON].Clear();
+            }
+        }
+
         AddData(LAT, pfix.Lat);
         AddData(LON, pfix.Lon);
 

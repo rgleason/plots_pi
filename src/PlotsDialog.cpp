@@ -249,6 +249,8 @@ void PlotsDialog::OnPaint( wxPaintEvent& )
         (*it)->Paint(dc, settings);
     }
 
+    dc.DestroyClippingRegion();
+
     // Print period in lower right
     dc.SetTextForeground(settings.colors.TextColor);
     wxString period;
